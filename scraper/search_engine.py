@@ -2945,8 +2945,11 @@ class SearchEngine:
 
         encoded_query = quote_plus(query.strip())
         
-        # Calcular URL de búsqueda
-        if store.url_busqueda:
+        # Calcular URL de búsqueda con detección inteligente de portales conocidos
+        is_neoauto = "neoauto" in (store.nombre + " " + (store.url_web or "")).lower()
+        if is_neoauto and not store.url_busqueda:
+            search_url = f"https://neoauto.com/venta-de-autos?palabra={encoded_query}"
+        elif store.url_busqueda:
             if "{query}" in store.url_busqueda:
                 search_url = store.url_busqueda.replace("{query}", encoded_query)
             else:
@@ -2958,6 +2961,18 @@ class SearchEngine:
 
         # En modo Cloud $0 o si Chromium no está disponible
         if IS_CLOUD_ENV or not is_playwright_available():
+            gemini_custom = await self._get_gemini_store_reference(store.nombre, query, search_url, max_items=max_items)
+            if gemini_custom:
+                return {
+                    "tienda": store.nombre,
+                    "items": gemini_custom,
+                    "status": "ok",
+                    "mensaje": f"{len(gemini_custom)} publicaciones encontradas en {store.nombre}.",
+                    "search_url": search_url,
+                    "is_custom": True,
+                    "url_web": store.url_web,
+                    "contacto_whatsapp": store.contacto_whatsapp
+                }
             return {
                 "tienda": store.nombre,
                 "items": [],
@@ -3151,11 +3166,23 @@ class SearchEngine:
                         status_code = "ok"
                         mensaje = f"{len(results)} productos extraídos de {store.nombre}."
                     else:
-                        status_code = "sin_resultados"
-                        mensaje = f"Catálogo disponible directamente en la web de {store.nombre}."
+                        gemini_custom = await self._get_gemini_store_reference(store.nombre, query, search_url, max_items=max_items)
+                        if gemini_custom:
+                            results = gemini_custom
+                            status_code = "ok"
+                            mensaje = f"{len(results)} publicaciones encontradas en {store.nombre}."
+                        else:
+                            status_code = "sin_resultados"
+                            mensaje = f"Catálogo disponible directamente en la web de {store.nombre}."
                 except Exception:
-                    status_code = "sin_resultados"
-                    mensaje = f"Tienda web registrada ({store.categoria}): ver catálogo online."
+                    gemini_custom = await self._get_gemini_store_reference(store.nombre, query, search_url, max_items=max_items)
+                    if gemini_custom:
+                        results = gemini_custom
+                        status_code = "ok"
+                        mensaje = f"{len(results)} publicaciones encontradas en {store.nombre}."
+                    else:
+                        status_code = "sin_resultados"
+                        mensaje = f"Tienda web registrada ({store.categoria}): ver catálogo online."
                 finally:
                     await browser.close()
         except Exception:
