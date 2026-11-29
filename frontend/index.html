@@ -262,7 +262,7 @@
                 </div>
                 <div class="filter-sites-actions">
                   <button type="button" class="btn btn-primary btn-xs btn-add-custom-store-trigger" id="btnOpenCustomStoresModal" title="Registrar e incluir nuevas tiendas o proveedores web con su dirección y datos">
-                    <span>🌐</span> + Incluir Tienda Web
+                    <span>➕</span> Registrar Nueva Tienda / Proveedor
                   </button>
                   <span class="action-sep">•</span>
                   <button type="button" class="btn-text-xs" id="btnSelectAllSites">Seleccionar todos</button>
@@ -277,6 +277,7 @@
                   <div class="custom-site-select-wrap">
                     <select id="selectStoreToAdd" class="store-picker-select">
                       <option value="" disabled selected>+ Agregar tienda a la búsqueda...</option>
+                      <option value="__NEW_STORE__" style="color: #0284c7; font-weight: 700; background: #e0f2fe;">➕ + Registrar Nueva Tienda / Proveedor...</option>
                       <optgroup label="⭐ Mis Tiendas y Proveedores Web" id="optgroupCustomStores">
                         <!-- Se pueblan dinámicamente desde SQLite -->
                       </optgroup>
@@ -305,6 +306,9 @@
                   </div>
                   <button type="button" class="btn btn-secondary btn-sm" id="btnAddSelectedStore">
                     + Agregar
+                  </button>
+                  <button type="button" class="btn btn-primary btn-sm btn-add-custom-store-trigger" id="btnOpenCustomStoresModalDirect" title="Registrar e incluir una nueva tienda o proveedor con su web y datos">
+                    <span>➕</span> Nueva Tienda
                   </button>
                 </div>
 

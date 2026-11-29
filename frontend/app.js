@@ -276,6 +276,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     // Modal de Tiendas y Proveedores Personalizados
     btnOpenCustomStoresModal: document.getElementById("btnOpenCustomStoresModal"),
+    btnOpenCustomStoresModalDirect: document.getElementById("btnOpenCustomStoresModalDirect"),
     customStoresModal: document.getElementById("customStoresModal"),
     btnCloseCustomStoresModal: document.getElementById("btnCloseCustomStoresModal"),
     customStoreForm: document.getElementById("customStoreForm"),
@@ -837,6 +838,10 @@ document.addEventListener("DOMContentLoaded", () => {
     if (DOM.selectStoreToAdd) {
       Array.from(DOM.selectStoreToAdd.options).forEach((opt, idx) => {
         if (idx === 0) return;
+        if (opt.value === "__NEW_STORE__") {
+          opt.disabled = false;
+          return;
+        }
         if (state.selectedSites && state.selectedSites.includes(opt.value)) {
           opt.textContent = `✓ ${opt.value} (Ya agregada)`;
           opt.disabled = true;
@@ -856,8 +861,23 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   }
 
+  function openCustomStoresModal() {
+    resetCustomStoreForm();
+    if (DOM.customStoresModal) {
+      DOM.customStoresModal.classList.remove("hidden");
+      setTimeout(() => {
+        if (DOM.csNombre) DOM.csNombre.focus();
+      }, 100);
+    }
+  }
+
   function addStoreToFilter(storeId) {
     if (!storeId) return;
+    if (storeId === "__NEW_STORE__") {
+      openCustomStoresModal();
+      if (DOM.selectStoreToAdd) DOM.selectStoreToAdd.selectedIndex = 0;
+      return;
+    }
     if (!state.selectedSites.includes(storeId)) {
       state.selectedSites.push(storeId);
       renderSelectedSitesUI();
@@ -927,14 +947,14 @@ document.addEventListener("DOMContentLoaded", () => {
   function populateCustomStoresPicker() {
     if (!DOM.optgroupCustomStores) return;
     const activeCustom = (state.customStores || []).filter(s => s.activo);
-    if (activeCustom.length === 0) {
-      DOM.optgroupCustomStores.innerHTML = `<option value="" disabled>(Sin tiendas web registradas aún)</option>`;
-      return;
+    let html = `<option value="__NEW_STORE__" style="color: #0284c7; font-weight: 700; background: #e0f2fe;">➕ + Registrar Nueva Tienda / Proveedor...</option>`;
+    if (activeCustom.length > 0) {
+      html += activeCustom.map(cs => {
+        const isSelected = state.selectedSites && state.selectedSites.includes(cs.nombre);
+        return `<option value="${cs.nombre}" ${isSelected ? 'disabled' : ''}>🌐 ${cs.nombre} (${cs.categoria})</option>`;
+      }).join("");
     }
-    DOM.optgroupCustomStores.innerHTML = activeCustom.map(cs => {
-      const isSelected = state.selectedSites && state.selectedSites.includes(cs.nombre);
-      return `<option value="${cs.nombre}" ${isSelected ? 'disabled' : ''}>🌐 ${cs.nombre} (${cs.categoria})</option>`;
-    }).join("");
+    DOM.optgroupCustomStores.innerHTML = html;
   }
 
   function renderCustomStoresTable() {
@@ -994,11 +1014,11 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   // Modal Open & Close
-  if (DOM.btnOpenCustomStoresModal && DOM.customStoresModal) {
-    DOM.btnOpenCustomStoresModal.addEventListener("click", () => {
-      resetCustomStoreForm();
-      DOM.customStoresModal.classList.remove("hidden");
-    });
+  if (DOM.btnOpenCustomStoresModal) {
+    DOM.btnOpenCustomStoresModal.addEventListener("click", openCustomStoresModal);
+  }
+  if (DOM.btnOpenCustomStoresModalDirect) {
+    DOM.btnOpenCustomStoresModalDirect.addEventListener("click", openCustomStoresModal);
   }
 
   if (DOM.btnCloseCustomStoresModal && DOM.customStoresModal) {
@@ -1052,7 +1072,14 @@ document.addEventListener("DOMContentLoaded", () => {
         const saved = await res.json();
         showToast(`Tienda '${saved.nombre}' guardada con éxito.`, "success");
         resetCustomStoreForm();
+        if (DOM.customStoresModal) DOM.customStoresModal.classList.add("hidden");
         await loadCustomStores();
+        if (!storeId && saved && saved.nombre) {
+          if (!state.selectedSites.includes(saved.nombre)) {
+            state.selectedSites.push(saved.nombre);
+          }
+          showToast(`Tienda '${saved.nombre}' añadida a los filtros de búsqueda`, "info");
+        }
         renderSelectedSitesUI();
       } catch (err) {
         showToast(err.message, "error");
