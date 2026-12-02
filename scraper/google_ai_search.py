@@ -145,11 +145,14 @@ def _fetch_live_web_snippets(query: str, max_results: int = 10) -> List[Dict[str
                 if r.status_code != 200 or "<item" not in r.text.lower():
                     continue
                 root = ET.fromstring(r.text)
-                for item in root.findall(".//item")[:max_results]:
+                for item in root.findall(".//item")[: max_results * 2]:
                     title = (item.findtext("title") or "").strip()
                     href = (item.findtext("link") or "").strip()
                     snippet = re.sub(r"<[^>]+>", " ", (item.findtext("description") or "")).strip()
                     if not title or not (href.startswith("http://") or href.startswith("https://")):
+                        continue
+                    href_low = href.lower()
+                    if any(bad in href_low for bad in ("bing.com/relatedsearch", "bing.com/search", "bing.com/aclick", "google.com/search")):
                         continue
                     results.append({
                         "title": title,
@@ -157,6 +160,8 @@ def _fetch_live_web_snippets(query: str, max_results: int = 10) -> List[Dict[str
                         "domain": _extract_domain(href),
                         "snippet": snippet[:220],
                     })
+                    if len(results) >= max_results:
+                        break
             if results:
                 return results
         except Exception as e:
@@ -494,15 +499,48 @@ Reglas estrictas:
     comm_pct = float(commission_percent if commission_percent is not None else 12.0)
     thumbs = [] if image_filename else _fetch_product_thumbnails(clean_query, count=max(6, len(raw_items)))
 
-    # Asociar fuentes de grounding por similitud de tienda/dominio cuando el item no trae URL
-    def _match_source_url(tienda_name: str, fallback_idx: int) -> str:
+    # Construir URL directa y exacta para cada producto/tienda (NUNCA asignar un enlace aleatorio ajeno)
+    def _build_exact_store_url(tienda_name: str, product_title: str) -> str:
+        from urllib.parse import quote_plus, quote
         t_low = (tienda_name or "").lower()
+        q_prod = (product_title or clean_query).strip()
+        q_plus = quote_plus(q_prod)
+        q_slug = quote(re.sub(r"\s+", "-", q_prod.lower()))
+
+        # 1. Si hay una fuente verificada cuyo dominio coincide con la tienda Y su título coincide con el producto
+        prod_words = [w for w in re.findall(r"[a-z0-9áéíóúñ]{4,}", q_prod.lower()) if w not in ("peru", "perú", "para", "mujer", "hombre")]
         for src in grounding_sources:
-            if t_low and (t_low in src["title"].lower() or t_low in src["domain"].lower()):
-                return src["url"]
-        if 0 <= fallback_idx < len(grounding_sources):
-            return grounding_sources[fallback_idx]["url"]
-        return f"https://www.google.com/search?q={re.sub(r'\\s+', '+', clean_query)}"
+            dom = src["domain"].lower()
+            src_u = src["url"]
+            if any(bad in src_u.lower() for bad in ("bing.com/", "google.com/search")):
+                continue
+            store_token = re.sub(r"[^a-z0-9]", "", t_low.split()[0]) if t_low.split() else ""
+            if store_token and len(store_token) >= 4 and store_token in dom:
+                if not prod_words or any(w in src["title"].lower() or w in src_u.lower() for w in prod_words[:3]):
+                    return src_u
+
+        # 2. Enlace directo de búsqueda exacta del producto en la tienda correspondiente (Perú)
+        if "ripley" in t_low:
+            return f"https://simple.ripley.com.pe/search/{quote(q_prod)}?sort=score&page=1"
+        if "falabella" in t_low:
+            return f"https://www.falabella.com.pe/falabella-pe/search?Ntt={q_plus}"
+        if "mercado libre" in t_low or "mercadolibre" in t_low:
+            return f"https://listado.mercadolibre.com.pe/{q_slug}"
+        if "oechsle" in t_low:
+            return f"https://www.oechsle.pe/{quote(q_prod)}?_q={q_plus}&map=ft"
+        if "sodimac" in t_low:
+            return f"https://www.sodimac.com.pe/sodimac-pe/buscar?Ntt={q_plus}"
+        if "promart" in t_low:
+            return f"https://www.promart.pe/{quote(q_prod)}?_q={q_plus}&map=ft"
+        if "plazavea" in t_low or "plaza vea" in t_low:
+            return f"https://www.plazavea.com.pe/search/?_query={q_plus}"
+        if "neoauto" in t_low:
+            return f"https://neoauto.com/venta-de-autos-usados?q={q_plus}"
+        if "amazon" in t_low:
+            return f"https://www.amazon.com/s?k={q_plus}"
+        if "aliexpress" in t_low:
+            return f"https://es.aliexpress.com/wholesale?SearchText={q_plus}"
+        return f"https://www.google.com/search?q={quote_plus(f'{q_prod} {tienda_name} Peru')}"
 
     for idx, it in enumerate(raw_items):
         if not isinstance(it, dict):
@@ -534,8 +572,9 @@ Reglas estrictas:
             continue
 
         item_url = str(it.get("url") or "").strip()
-        if not (item_url.startswith("http://") or item_url.startswith("https://")):
-            item_url = _match_source_url(tienda, idx)
+        is_bad_url = any(bad in item_url.lower() for bad in ("bing.com/", "google.com/search", "example.com"))
+        if not (item_url.startswith("http://") or item_url.startswith("https://")) or is_bad_url:
+            item_url = _build_exact_store_url(tienda, titulo)
 
         item_id = f"gai_{idx + 1}_{int(time.time())}"
         foto_local = f"/uploads/{image_filename}" if image_filename else (thumbs[idx % len(thumbs)] if thumbs else "")
