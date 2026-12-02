@@ -501,6 +501,69 @@ def serve_catalogo():
     )
 
 
+def get_reserved_stock_map(db: Session) -> dict:
+    """
+    Calcula las unidades actualmente comprometidas en pedidos web activos
+    (aún no aprobados ni rechazados) para evitar sobreventa desde la tienda pública.
+    Al aprobar el pedido se descuenta prod.stock y deja de estar reservado;
+    al rechazar el pedido se libera la reserva automáticamente.
+    """
+    reserved: dict = {}
+    pending_orders = db.query(PedidoWeb).filter(
+        ~PedidoWeb.estado.in_(["Aprobado", "Rechazado"])
+    ).all()
+    for order in pending_orders:
+        if not order.items_json:
+            continue
+        try:
+            items = json.loads(order.items_json)
+        except Exception:
+            continue
+        if not isinstance(items, list):
+            continue
+        for it in items:
+            if not isinstance(it, dict):
+                continue
+            if it.get("es_bajo_pedido"):
+                continue
+            pid = it.get("producto_id")
+            qty = int(it.get("cantidad") or 0)
+            if pid is not None and qty > 0:
+                reserved[int(pid)] = reserved.get(int(pid), 0) + qty
+    return reserved
+
+
+def _build_public_store_products(db: Session) -> List[ProductoTiendaPublico]:
+    """Construye la lista pública de productos reflejando el stock realmente disponible."""
+    reserved_map = get_reserved_stock_map(db)
+    prods = db.query(ProductoPropio).filter(
+        (ProductoPropio.stock > 0) | (ProductoPropio.estado.in_(["Bajo Pedido", "Por Encargo"]))
+    ).order_by(ProductoPropio.nombre.asc()).all()
+
+    public_list: List[ProductoTiendaPublico] = []
+    for p in prods:
+        es_on_demand = p.es_bajo_pedido
+        stock_disp = max(0, int(p.stock or 0) - reserved_map.get(int(p.id), 0))
+        if not es_on_demand and stock_disp <= 0:
+            continue
+        public_list.append(ProductoTiendaPublico(
+            id=p.id,
+            nombre=p.nombre,
+            modelo=p.modelo,
+            sku=p.sku,
+            foto_url=p.foto_url,
+            precio_venta=p.precio_venta,
+            precio_oferta=p.precio_oferta,
+            stock=stock_disp,
+            estado=p.estado,
+            tiempo_entrega=p.tiempo_entrega,
+            es_bajo_pedido=es_on_demand,
+            proveedor=p.proveedor,
+            notas=p.notas,
+        ))
+    return public_list
+
+
 @app.get("/api/catalogo", response_model=List[ProductoTiendaPublico])
 def get_public_catalog(db: Session = Depends(get_db)):
     """
@@ -508,10 +571,7 @@ def get_public_catalog(db: Session = Depends(get_db)):
     o productos publicados bajo pedido / por encargo para contraentrega.
     Exclusivamente campos comerciales públicos (NUNCA expone costos internos ni márgenes).
     """
-    productos = db.query(ProductoPropio).filter(
-        (ProductoPropio.stock > 0) | (ProductoPropio.estado.in_(["Bajo Pedido", "Por Encargo"]))
-    ).order_by(ProductoPropio.nombre.asc()).all()
-    return productos
+    return _build_public_store_products(db)
 
 
 # ==========================================
@@ -1753,14 +1813,11 @@ def delete_store_tunnel_config():
 @app.get("/api/store/products", response_model=List[ProductoTiendaPublico])
 def get_store_products(db: Session = Depends(get_db)):
     """
-    Retorna el catálogo público de productos con stock disponible (> 0) o productos
-    publicados bajo pedido / por encargo para compra contraentrega.
+    Retorna el catálogo público de productos con stock disponible real (> 0 descontando reservas activas)
+    o productos publicados bajo pedido / por encargo para compra contraentrega.
     Exclusivamente campos comerciales públicos (NUNCA expone costos internos ni márgenes).
     """
-    prods = db.query(ProductoPropio).filter(
-        (ProductoPropio.stock > 0) | (ProductoPropio.estado.in_(["Bajo Pedido", "Por Encargo"]))
-    ).order_by(ProductoPropio.nombre.asc()).all()
-    return prods
+    return _build_public_store_products(db)
 
 
 @app.post("/api/store/publish-on-demand", dependencies=[Depends(require_admin)])
@@ -1972,6 +2029,12 @@ def create_store_order(payload: PedidoWebCreate, db: Session = Depends(get_db)):
     items_serializados = []
     total_calculado = 0.0
     tiene_bajo_pedido = False
+    reserved_map = get_reserved_stock_map(db)
+
+    # Acumular cantidades solicitadas por producto (evita evadir el límite con líneas duplicadas)
+    requested_totals: dict = {}
+    for item in payload.items:
+        requested_totals[item.producto_id] = requested_totals.get(item.producto_id, 0) + int(item.cantidad)
 
     for item in payload.items:
         prod = db.query(ProductoPropio).filter(ProductoPropio.id == item.producto_id).first()
@@ -1981,11 +2044,14 @@ def create_store_order(payload: PedidoWebCreate, db: Session = Depends(get_db)):
         es_on_demand = (prod.estado or "").strip().lower() in ["bajo pedido", "por encargo"]
         if es_on_demand:
             tiene_bajo_pedido = True
-        elif prod.stock < item.cantidad:
-            raise HTTPException(
-                status_code=400,
-                detail=f"Stock insuficiente para '{prod.nombre}'. Disponibles: {prod.stock}, solicitadas: {item.cantidad}."
-            )
+        else:
+            stock_disponible = max(0, int(prod.stock or 0) - reserved_map.get(int(prod.id), 0))
+            total_solicitado = requested_totals.get(item.producto_id, item.cantidad)
+            if total_solicitado > stock_disponible:
+                raise HTTPException(
+                    status_code=400,
+                    detail=f"Stock insuficiente para '{prod.nombre}'. Disponibles: {stock_disponible}, solicitadas: {total_solicitado}."
+                )
 
         # Precio autoritativo desde base de datos:
         # Si existe una oferta promocional activa y menor al precio regular, se aplica automáticamente;
