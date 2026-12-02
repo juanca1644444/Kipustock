@@ -1,5 +1,5 @@
 from datetime import datetime
-from typing import Optional, List, Dict
+from typing import Optional, List, Dict, Any
 from sqlalchemy import Column, Integer, String, Float, DateTime, Text, ForeignKey
 from sqlalchemy.orm import relationship
 from pydantic import BaseModel, Field
@@ -26,6 +26,16 @@ class ProductoPropio(Base):
     proveedor = Column(String(100), default="Inventario Propio", nullable=True)
     tiempo_entrega = Column(String(100), default="Inmediata", nullable=True)
     notas = Column(Text, nullable=True)
+    categoria = Column(String(100), default="General", nullable=False, index=True)
+    subcategoria = Column(String(100), nullable=True, index=True)
+    ubicacion = Column(String(150), nullable=True)
+    moneda_origen = Column(String(10), default="PEN", nullable=False)
+    galeria_fotos_json = Column(Text, nullable=True)
+    atributos_json = Column(Text, nullable=True)
+    estado_moderacion = Column(String(30), default="Aprobado", nullable=False, index=True)
+    vendedor_nombre = Column(String(150), nullable=True)
+    vendedor_telefono = Column(String(50), nullable=True)
+    es_publicacion_externa = Column(Integer, default=0, nullable=False)
     fecha_creacion = Column(DateTime, default=datetime.utcnow)
 
     @property
@@ -133,6 +143,12 @@ class ConfiguracionTienda(Base):
     qr_plin_url = Column(String(500), nullable=True)
     instrucciones_pago = Column(Text, default="Realiza tu pago vía Yape o Plin al número oficial y envía la constancia por WhatsApp para validar y despachar tu pedido.", nullable=False)
     admin_password_hash = Column(String(255), nullable=True)
+    facebook_page_name = Column(String(120), default="KIPUSTOCK", nullable=True)
+    facebook_page_url = Column(String(500), default="https://www.facebook.com/profile.php?id=61596778756883", nullable=True)
+    facebook_messenger_url = Column(String(500), default="https://m.me/61596778756883", nullable=True)
+    facebook_page_id = Column(String(100), default="61596778756883", nullable=True)
+    facebook_page_access_token = Column(Text, nullable=True)
+    facebook_auto_publish = Column(Integer, default=0, nullable=False)
 
 
 class PedidoWeb(Base):
@@ -210,6 +226,10 @@ class ProductoBase(BaseModel):
     proveedor: Optional[str] = "Inventario Propio"
     tiempo_entrega: Optional[str] = "Inmediata"
     notas: Optional[str] = None
+    categoria: Optional[str] = "General"
+    subcategoria: Optional[str] = None
+    ubicacion: Optional[str] = None
+    moneda_origen: Optional[str] = "PEN"
 
 class ProductoCreate(ProductoBase):
     pass
@@ -439,6 +459,16 @@ class ProductoTiendaPublico(BaseModel):
     es_bajo_pedido: bool = False
     proveedor: Optional[str] = None
     notas: Optional[str] = None
+    categoria: str = "General"
+    subcategoria: Optional[str] = None
+    ubicacion: Optional[str] = None
+    moneda_origen: str = "PEN"
+    galeria_fotos: List[str] = Field(default_factory=list)
+    atributos: Dict[str, Any] = Field(default_factory=dict)
+    vendedor_nombre: Optional[str] = None
+    vendedor_telefono: Optional[str] = None
+    es_publicacion_externa: bool = False
+    fecha_creacion: Optional[datetime] = None
 
     class Config:
         from_attributes = True
@@ -470,6 +500,9 @@ class ConfiguracionTiendaBase(BaseModel):
     qr_yape_url: Optional[str] = None
     qr_plin_url: Optional[str] = None
     instrucciones_pago: str = "Realiza tu pago vía Yape o Plin al número oficial y envía la constancia por WhatsApp para validar y despachar tu pedido."
+    facebook_page_name: Optional[str] = "KIPUSTOCK"
+    facebook_page_url: Optional[str] = "https://www.facebook.com/profile.php?id=61596778756883"
+    facebook_messenger_url: Optional[str] = "https://m.me/61596778756883"
 
 
 class ConfiguracionTiendaResponse(ConfiguracionTiendaBase):
@@ -486,6 +519,9 @@ class ConfiguracionTiendaUpdate(BaseModel):
     qr_yape_url: Optional[str] = None
     qr_plin_url: Optional[str] = None
     instrucciones_pago: Optional[str] = None
+    facebook_page_name: Optional[str] = None
+    facebook_page_url: Optional[str] = None
+    facebook_messenger_url: Optional[str] = None
 
 
 class TunnelConfigRequest(BaseModel):
@@ -702,4 +738,57 @@ class QuoteGenerateResponse(BaseModel):
     moneda: str
     whatsapp_message: str
     mensaje: str
+
+
+# ==========================================
+# ESQUEMAS MARKETPLACE: CATEGORÍAS Y VEHÍCULOS
+# ==========================================
+
+class VehicleSubmitRequest(BaseModel):
+    marca: str = Field(..., min_length=1, max_length=80)
+    modelo_vehiculo: str = Field(..., min_length=1, max_length=100)
+    anio: int = Field(..., ge=1950, le=2030)
+    version: Optional[str] = Field(default=None, max_length=100)
+    subcategoria: str = Field(default="Sedanes", max_length=100)
+    precio: float = Field(..., gt=0)
+    precio_anterior: Optional[float] = Field(default=None, ge=0)
+    moneda: str = Field(default="USD", pattern="^(USD|PEN)$")
+    kilometraje: int = Field(default=0, ge=0)
+    transmision: str = Field(default="Automática", max_length=60)
+    combustible: str = Field(default="Gasolina", max_length=60)
+    color: Optional[str] = Field(default=None, max_length=60)
+    motor: Optional[str] = Field(default=None, max_length=60)
+    estado_vehiculo: str = Field(default="Usado - Bueno", max_length=60)
+    ubicacion: str = Field(..., min_length=2, max_length=150)
+    soat_vigente: bool = True
+    revision_tecnica: bool = True
+    unico_dueno: bool = False
+    negociable: bool = True
+    descripcion: Optional[str] = Field(default=None, max_length=3000)
+    fotos: List[str] = Field(default_factory=list)
+    vendedor_nombre: str = Field(..., min_length=2, max_length=150)
+    vendedor_telefono: str = Field(..., min_length=6, max_length=50)
+    vendedor_tipo: str = Field(default="Particular", max_length=50)
+
+
+class MarketplaceModerationRequest(BaseModel):
+    motivo: Optional[str] = Field(default=None, max_length=500)
+
+
+class MarketplaceListingAdminResponse(ProductoTiendaPublico):
+    estado_moderacion: str = "Aprobado"
+    costo_unitario: float = 0.0
+    facebook_post_text: Optional[str] = None
+    share_url: Optional[str] = None
+
+
+class FacebookAutoConfigUpdate(BaseModel):
+    facebook_page_name: Optional[str] = None
+    facebook_page_url: Optional[str] = None
+    facebook_messenger_url: Optional[str] = None
+    facebook_page_id: Optional[str] = None
+    facebook_page_access_token: Optional[str] = None
+    facebook_auto_publish: Optional[bool] = None
+
+
 

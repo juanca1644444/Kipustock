@@ -16,6 +16,7 @@ import time
 import shutil
 import uuid
 import json
+import html
 import logging
 from datetime import datetime
 from pathlib import Path
@@ -35,7 +36,7 @@ load_dotenv()
 from fastapi import FastAPI, Depends, HTTPException, UploadFile, File, Form, status, BackgroundTasks, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, JSONResponse, HTMLResponse, StreamingResponse
 from sqlalchemy.orm import Session
 
 from backend.database import (
@@ -102,8 +103,14 @@ from backend.models import (
     CompleteOrderCashOnDeliveryRequest,
     TunnelConfigRequest,
     AdminAuthRequest,
-    AdminChangePasswordRequest
+    AdminChangePasswordRequest,
+    VehicleSubmitRequest,
+    MarketplaceModerationRequest,
+    MarketplaceListingAdminResponse,
+    FacebookAutoConfigUpdate
 )
+from backend.categories import get_marketplace_taxonomy, MARKETPLACE_CATEGORIES
+from backend.facebook_publisher import test_facebook_connection, publish_listing_to_facebook
 from backend.auth import (
     require_admin,
     is_admin_authenticated,
@@ -133,6 +140,16 @@ def run_db_migrations():
         ("proveedor", "VARCHAR(100) DEFAULT 'Inventario Propio'"),
         ("tiempo_entrega", "VARCHAR(100) DEFAULT 'Inmediata'"),
         ("precio_oferta", "FLOAT"),
+        ("categoria", "VARCHAR(100) DEFAULT 'General'"),
+        ("subcategoria", "VARCHAR(100)"),
+        ("ubicacion", "VARCHAR(150)"),
+        ("moneda_origen", "VARCHAR(10) DEFAULT 'PEN'"),
+        ("galeria_fotos_json", "TEXT"),
+        ("atributos_json", "TEXT"),
+        ("estado_moderacion", "VARCHAR(30) DEFAULT 'Aprobado'"),
+        ("vendedor_nombre", "VARCHAR(150)"),
+        ("vendedor_telefono", "VARCHAR(50)"),
+        ("es_publicacion_externa", "INTEGER DEFAULT 0"),
     ]:
         try:
             with engine.begin() as conn:
@@ -151,6 +168,12 @@ def run_db_migrations():
             pass
     for col, col_type in [
         ("admin_password_hash", "VARCHAR(255)"),
+        ("facebook_page_name", "VARCHAR(120) DEFAULT 'KIPUSTOCK'"),
+        ("facebook_page_url", "VARCHAR(500) DEFAULT 'https://www.facebook.com/profile.php?id=61596778756883'"),
+        ("facebook_messenger_url", "VARCHAR(500) DEFAULT 'https://m.me/61596778756883'"),
+        ("facebook_page_id", "VARCHAR(100) DEFAULT '61596778756883'"),
+        ("facebook_page_access_token", "TEXT"),
+        ("facebook_auto_publish", "INTEGER DEFAULT 0"),
     ]:
         try:
             with engine.begin() as conn:
@@ -533,34 +556,78 @@ def get_reserved_stock_map(db: Session) -> dict:
     return reserved
 
 
+def _parse_json_list(raw: Optional[str]) -> List[str]:
+    if not raw:
+        return []
+    try:
+        data = json.loads(raw)
+        if isinstance(data, list):
+            return [str(x) for x in data if x]
+    except Exception:
+        pass
+    return []
+
+
+def _parse_json_dict(raw: Optional[str]) -> dict:
+    if not raw:
+        return {}
+    try:
+        data = json.loads(raw)
+        if isinstance(data, dict):
+            return data
+    except Exception:
+        pass
+    return {}
+
+
+def _serialize_public_product(p: ProductoPropio, stock_disp: int) -> ProductoTiendaPublico:
+    galeria = _parse_json_list(p.galeria_fotos_json)
+    if p.foto_url and p.foto_url not in galeria:
+        galeria = [p.foto_url] + galeria
+    return ProductoTiendaPublico(
+        id=p.id,
+        nombre=p.nombre,
+        modelo=p.modelo,
+        sku=p.sku,
+        foto_url=p.foto_url or (galeria[0] if galeria else None),
+        precio_venta=p.precio_venta,
+        precio_oferta=p.precio_oferta,
+        stock=stock_disp,
+        estado=p.estado,
+        tiempo_entrega=p.tiempo_entrega,
+        es_bajo_pedido=p.es_bajo_pedido,
+        proveedor=p.proveedor,
+        notas=p.notas,
+        categoria=p.categoria or "General",
+        subcategoria=p.subcategoria,
+        ubicacion=p.ubicacion,
+        moneda_origen=p.moneda_origen or "PEN",
+        galeria_fotos=galeria,
+        atributos=_parse_json_dict(p.atributos_json),
+        vendedor_nombre=p.vendedor_nombre,
+        vendedor_telefono=p.vendedor_telefono,
+        es_publicacion_externa=bool(p.es_publicacion_externa),
+        fecha_creacion=p.fecha_creacion,
+    )
+
+
 def _build_public_store_products(db: Session) -> List[ProductoTiendaPublico]:
-    """Construye la lista pública de productos reflejando el stock realmente disponible."""
+    """Construye la lista pública de productos aprobados reflejando el stock realmente disponible."""
     reserved_map = get_reserved_stock_map(db)
     prods = db.query(ProductoPropio).filter(
-        (ProductoPropio.stock > 0) | (ProductoPropio.estado.in_(["Bajo Pedido", "Por Encargo"]))
-    ).order_by(ProductoPropio.nombre.asc()).all()
+        ((ProductoPropio.estado_moderacion == "Aprobado") | (ProductoPropio.estado_moderacion == None)) &
+        ((ProductoPropio.stock > 0) | (ProductoPropio.estado.in_(["Bajo Pedido", "Por Encargo"])) | (ProductoPropio.es_publicacion_externa == 1))
+    ).order_by(ProductoPropio.fecha_creacion.desc(), ProductoPropio.nombre.asc()).all()
 
     public_list: List[ProductoTiendaPublico] = []
     for p in prods:
-        es_on_demand = p.es_bajo_pedido
+        es_on_demand = p.es_bajo_pedido or bool(p.es_publicacion_externa)
         stock_disp = max(0, int(p.stock or 0) - reserved_map.get(int(p.id), 0))
         if not es_on_demand and stock_disp <= 0:
             continue
-        public_list.append(ProductoTiendaPublico(
-            id=p.id,
-            nombre=p.nombre,
-            modelo=p.modelo,
-            sku=p.sku,
-            foto_url=p.foto_url,
-            precio_venta=p.precio_venta,
-            precio_oferta=p.precio_oferta,
-            stock=stock_disp,
-            estado=p.estado,
-            tiempo_entrega=p.tiempo_entrega,
-            es_bajo_pedido=es_on_demand,
-            proveedor=p.proveedor,
-            notas=p.notas,
-        ))
+        if bool(p.es_publicacion_externa) and stock_disp <= 0:
+            stock_disp = 1
+        public_list.append(_serialize_public_product(p, stock_disp))
     return public_list
 
 
@@ -909,52 +976,221 @@ def delete_product(product_id: int, db: Session = Depends(get_db)):
 # ENDPOINTS: BUSCADOR DE ARBITRAJE
 # ==========================================
 
+@app.post("/api/import-from-url", dependencies=[Depends(require_admin)])
+async def import_product_from_url(payload: dict):
+    """
+    Extrae título, foto, precio y descripción de cualquier enlace (URL) encontrado en Google
+    (JSON-LD Product, Open Graph, meta tags y fallback por slug) para pasarlo en 1 clic
+    a Mercadería Propia o Publicar Bajo Pedido.
+    """
+    import re
+    import ipaddress
+    import socket
+    from urllib.parse import urlparse, urljoin
+    import httpx
+    from bs4 import BeautifulSoup
+    from scraper.google_ai_search import _extract_price_from_text, _fetch_product_thumbnails
+
+    raw_url = str(payload.get("url") or "").strip()
+    if not (raw_url.startswith("http://") or raw_url.startswith("https://")):
+        raise HTTPException(status_code=400, detail="Pega un enlace válido que empiece con https:// o http://")
+
+    parsed = urlparse(raw_url)
+    host = (parsed.hostname or "").lower()
+    if not host or host in ("localhost", "127.0.0.1", "0.0.0.0", "::1"):
+        raise HTTPException(status_code=400, detail="Enlace local no permitido")
+    try:
+        ip = ipaddress.ip_address(socket.gethostbyname(host))
+        if ip.is_private or ip.is_loopback or ip.is_link_local:
+            raise HTTPException(status_code=400, detail="Dirección de red privada no permitida")
+    except HTTPException:
+        raise
+    except Exception:
+        pass
+
+    domain = host[4:] if host.startswith("www.") else host
+    tienda_name = domain.split(".")[0].capitalize() if domain else "Web Externa"
+
+    def _slug_title(u_path: str) -> str:
+        segs = [s for s in (u_path or "").split("/") if s and len(s) > 3 and not s.isdigit()]
+        if not segs:
+            return f"Producto de {tienda_name}"
+        best = max(segs, key=len)
+        best = re.sub(r"\.[a-zA-Z0-9]{2,5}$", "", best)
+        best = re.sub(r"[-_+]+", " ", best).strip()
+        return best[:120].title() or f"Producto de {tienda_name}"
+
+    nombre = ""
+    foto_url = ""
+    descripcion = ""
+    precio_compra = 0.0
+    moneda = "PEN"
+    warning = None
+
+    headers = {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
+        "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+        "Accept-Language": "es-PE,es;q=0.9,en;q=0.8",
+    }
+
+    try:
+        async with httpx.AsyncClient(timeout=12.0, follow_redirects=True) as client:
+            resp = await client.get(raw_url, headers=headers)
+            if resp.status_code == 200 and resp.text:
+                soup = BeautifulSoup(resp.text, "html.parser")
+
+                # 1. JSON-LD Product schema
+                for sc in soup.find_all("script", type="application/ld+json"):
+                    try:
+                        jd = json.loads(sc.string or "")
+                        candidates = jd if isinstance(jd, list) else (jd.get("@graph") if isinstance(jd, dict) and "@graph" in jd else [jd])
+                        for obj in candidates:
+                            if not isinstance(obj, dict):
+                                continue
+                            otype = str(obj.get("@type", "")).lower()
+                            if "product" in otype or "vehicle" in otype or "car" in otype:
+                                if not nombre and obj.get("name"):
+                                    nombre = str(obj["name"]).strip()
+                                if not descripcion and obj.get("description"):
+                                    descripcion = str(obj["description"]).strip()
+                                img_field = obj.get("image")
+                                if not foto_url and img_field:
+                                    if isinstance(img_field, list) and img_field:
+                                        first_img = img_field[0]
+                                        foto_url = first_img.get("url", "") if isinstance(first_img, dict) else str(first_img)
+                                    elif isinstance(img_field, dict):
+                                        foto_url = str(img_field.get("url") or "")
+                                    elif isinstance(img_field, str):
+                                        foto_url = img_field
+                                offers = obj.get("offers")
+                                if isinstance(offers, list) and offers:
+                                    offers = offers[0]
+                                if isinstance(offers, dict) and precio_compra <= 0:
+                                    raw_p = offers.get("price") or offers.get("lowPrice")
+                                    if raw_p is not None:
+                                        try:
+                                            precio_compra = float(str(raw_p).replace(",", "").strip())
+                                        except Exception:
+                                            pass
+                                    cur = str(offers.get("priceCurrency") or "").upper()
+                                    if cur in ("USD", "PEN"):
+                                        moneda = cur
+                    except Exception:
+                        continue
+
+                # 2. Open Graph / Meta tags
+                def _meta(prop_or_name: str) -> str:
+                    tag = soup.find("meta", attrs={"property": prop_or_name}) or soup.find("meta", attrs={"name": prop_or_name})
+                    return str(tag.get("content") or "").strip() if tag else ""
+
+                if not nombre:
+                    nombre = _meta("og:title") or _meta("twitter:title") or (soup.title.string.strip() if soup.title and soup.title.string else "")
+                if not foto_url:
+                    foto_url = _meta("og:image") or _meta("twitter:image")
+                if not descripcion:
+                    descripcion = _meta("og:description") or _meta("description")
+                if precio_compra <= 0:
+                    meta_p = _meta("product:price:amount") or _meta("og:price:amount")
+                    if meta_p:
+                        try:
+                            precio_compra = float(meta_p.replace(",", "").strip())
+                        except Exception:
+                            pass
+                    meta_c = (_meta("product:price:currency") or _meta("og:price:currency")).upper()
+                    if meta_c in ("USD", "PEN"):
+                        moneda = meta_c
+
+                # 3. Fallback de precio desde texto visible
+                if precio_compra <= 0:
+                    p_val, p_mon = _extract_price_from_text(f"{nombre} {descripcion} {soup.get_text(' ', strip=True)[:1500]}")
+                    if p_val > 0:
+                        precio_compra = p_val
+                        moneda = p_mon
+            else:
+                warning = f"El sitio respondió HTTP {resp.status_code} (protección antibot). Extrajimos el nombre del enlace para que puedas completar el precio."
+    except Exception as e:
+        warning = f"No se pudo leer la página directamente ({str(e)[:80]}). Extrajimos el nombre del enlace para que ajustes el precio."
+
+    if not nombre:
+        nombre = _slug_title(parsed.path)
+    # Limpiar sufijos de sitio en título ("... | Falabella", "... - Mercado Libre")
+    nombre = re.sub(r"\s*[\|\-–]\s*(Falabella|Ripley|Sodimac|Promart|Mercado Libre|Amazon|AliExpress).*$", "", nombre, flags=re.IGNORECASE).strip()
+
+    if foto_url and foto_url.startswith("/"):
+        foto_url = urljoin(raw_url, foto_url)
+    if not foto_url:
+        thumbs = await asyncio.to_thread(_fetch_product_thumbnails, nombre, 2)
+        if thumbs:
+            foto_url = thumbs[0]
+
+    precio_venta_sug = round(precio_compra * 1.25, 2) if precio_compra > 0 else 0.0
+
+    return {
+        "ok": True,
+        "nombre": nombre[:240],
+        "tienda": tienda_name,
+        "precio_compra": round(precio_compra, 2),
+        "precio_venta_sugerido": precio_venta_sug,
+        "moneda": moneda,
+        "foto_url": foto_url or None,
+        "url_compra": raw_url,
+        "descripcion": descripcion[:400] if descripcion else f"Importado desde {tienda_name}",
+        "warning": warning,
+    }
+
+
 @app.post("/api/search", dependencies=[Depends(require_admin)])
 async def search_merchandise(filtros: BusquedaFiltros, db: Session = Depends(get_db)):
     """
-    Ejecuta el rastreo de mercaderías con scraping concurrente Playwright,
-    filtros cruzados, margen neto descontando comisiones y análisis por lotes con Gemini.
+    Buscador con IA de Google (Gemini + Google Search Grounding en vivo).
+    Obvia los scrapers frágiles de tiendas y devuelve la respuesta directa de Google IA,
+    fuentes web verificadas y oportunidades listas para sumar al lote o tienda.
     """
     try:
-        engine_scraper = SearchEngine(db=db)
-        resultados = await engine_scraper.search_async(
-            query=filtros.query,
-            target_sites=filtros.target_sites,
-            max_price=filtros.max_price,
-            min_margin_percent=filtros.min_margin_percent,
-            commission_percent=filtros.commission_percent,
-            image_filename=filtros.image_filename
+        from scraper.google_ai_search import search_with_google_ai
+
+        resultados = await asyncio.to_thread(
+            search_with_google_ai,
+            filtros.query or "",
+            db,
+            filtros.max_price,
+            filtros.min_margin_percent,
+            filtros.commission_percent if filtros.commission_percent is not None else 12.0,
+            filtros.image_filename,
         )
         if isinstance(resultados, dict):
+            resultados.setdefault("query", filtros.query or "")
+            resultados.setdefault("query_usada", filtros.query or "")
+            resultados.setdefault("total_resultados", len(resultados.get("resultados") or []))
             return resultados
         return {
             "query": filtros.query or "",
             "query_usada": filtros.query or "",
             "total_resultados": 0,
             "resultados": [],
+            "google_ai_answer": "No se recibió respuesta del buscador con IA de Google.",
+            "google_sources": [],
             "estado_tiendas": [],
             "tiendas_estado": [],
             "ai_status": "error",
             "ai_message": "Respuesta no estructurada del motor de búsqueda.",
-            "error_detail": "Formato de respuesta inesperado",
-            "alerta_inventario": None
+            "alerta_inventario": None,
         }
     except Exception as e:
-        logger.error(f"Error procesando /api/search: {e}", exc_info=True)
+        logger.error(f"Error procesando /api/search con Google IA: {e}", exc_info=True)
         return {
             "query": filtros.query or "",
             "query_usada": filtros.query or "",
             "total_resultados": 0,
             "resultados": [],
-            "estado_tiendas": [
-                {"tienda": s, "items_encontrados": 0, "status": "error", "mensaje": f"Error: {str(e)}"}
-                for s in (filtros.target_sites or ["Mercado Libre", "Temu", "Falabella"])
-            ],
+            "google_ai_answer": f"Error al consultar Google IA: {str(e)}",
+            "google_sources": [],
+            "estado_tiendas": [],
             "tiendas_estado": [],
             "ai_status": "error",
-            "ai_message": f"Aviso al consultar portales: {str(e)}",
+            "ai_message": f"Error en Google IA: {str(e)}",
             "error_detail": str(e),
-            "alerta_inventario": None
+            "alerta_inventario": None,
         }
 
 
@@ -1963,6 +2199,12 @@ def update_store_config(payload: ConfiguracionTiendaUpdate, db: Session = Depend
         cfg.qr_plin_url = payload.qr_plin_url.strip() or None
     if payload.instrucciones_pago is not None:
         cfg.instrucciones_pago = payload.instrucciones_pago.strip()
+    if payload.facebook_page_name is not None:
+        cfg.facebook_page_name = payload.facebook_page_name.strip() or "KIPUSTOCK"
+    if payload.facebook_page_url is not None:
+        cfg.facebook_page_url = payload.facebook_page_url.strip() or None
+    if payload.facebook_messenger_url is not None:
+        cfg.facebook_messenger_url = payload.facebook_messenger_url.strip() or None
 
     db.commit()
     db.refresh(cfg)
@@ -2321,6 +2563,18 @@ def reject_store_order(order_id: int, db: Session = Depends(get_db)):
         "codigo_pedido": order.codigo_pedido,
         "estado": order.estado
     }
+
+
+@app.delete("/api/store/orders/{order_id}", dependencies=[Depends(require_admin)])
+def delete_store_order(order_id: int, db: Session = Depends(get_db)):
+    """Elimina permanentemente un pedido web de la bandeja."""
+    order = db.query(PedidoWeb).filter(PedidoWeb.id == order_id).first()
+    if not order:
+        raise HTTPException(status_code=404, detail="Pedido web no encontrado.")
+    codigo = order.codigo_pedido
+    db.delete(order)
+    db.commit()
+    return {"message": f"Pedido #{codigo} eliminado permanentemente.", "id": order_id, "codigo_pedido": codigo}
 
 
 # ============================================================================
@@ -2747,6 +3001,859 @@ def create_quote_pdf(payload: QuoteGenerateRequest, db: Session = Depends(get_db
     except Exception as ex:
         logger.error(f"Error generando PDF de cotización: {ex}", exc_info=True)
         raise HTTPException(status_code=500, detail=f"Error al generar cotización en PDF: {str(ex)}")
+
+
+# ==========================================
+# MARKETPLACE POR CATEGORÍAS, AUTOS Y FACEBOOK KIPUSTOCK
+# ==========================================
+
+def _get_public_base_url(request: Request) -> str:
+    """Devuelve la URL pública activa (túnel si está encendido, o base_url del request)."""
+    try:
+        st = tunnel_manager.get_status()
+        if st and st.get("running") and st.get("public_url"):
+            return str(st["public_url"]).rstrip("/")
+    except Exception:
+        pass
+    return str(request.base_url).rstrip("/")
+
+
+def _build_facebook_post_text(prod: ProductoPropio, share_url: str, cfg: Optional[ConfiguracionTienda]) -> str:
+    """Genera un texto optimizado para copiar y publicar en la página de Facebook KIPUSTOCK."""
+    attrs = _parse_json_dict(prod.atributos_json)
+    moneda = (prod.moneda_origen or "PEN").upper()
+    simbolo = "US$" if moneda == "USD" else "S/"
+    precio_txt = f"{simbolo} {prod.precio_venta:,.0f}" if prod.precio_venta >= 100 else f"{simbolo} {prod.precio_venta:,.2f}"
+    if prod.precio_oferta and prod.precio_oferta > prod.precio_venta:
+        precio_txt += f" (antes {simbolo} {prod.precio_oferta:,.0f})"
+
+    page_name = (cfg.facebook_page_name if cfg and cfg.facebook_page_name else "KIPUSTOCK").strip()
+    wa = (prod.vendedor_telefono or (cfg.whatsapp_ventas if cfg else "51944830586") or "").strip()
+
+    if (prod.categoria or "").lower() in ("vehículos", "vehiculos", "autos"):
+        lines = [
+            f"🚗 ¡EN VENTA EN {page_name}! {prod.nombre}",
+            f"💰 Precio: {precio_txt}" + (" (Negociable)" if attrs.get("negociable") else ""),
+        ]
+        if prod.ubicacion:
+            lines.append(f"📍 Ubicación: {prod.ubicacion}")
+        specs = []
+        if attrs.get("anio"):
+            specs.append(f"Año: {attrs['anio']}")
+        if attrs.get("kilometraje") is not None:
+            try:
+                specs.append(f"Kilometraje: {int(attrs['kilometraje']):,} km")
+            except Exception:
+                specs.append(f"Kilometraje: {attrs['kilometraje']} km")
+        if attrs.get("transmision"):
+            specs.append(f"Transmisión: {attrs['transmision']}")
+        if attrs.get("combustible"):
+            specs.append(f"Combustible: {attrs['combustible']}")
+        if prod.subcategoria:
+            specs.append(f"Tipo: {prod.subcategoria}")
+        if attrs.get("motor"):
+            specs.append(f"Motor: {attrs['motor']}")
+        if attrs.get("color"):
+            specs.append(f"Color: {attrs['color']}")
+        if attrs.get("estado_vehiculo"):
+            specs.append(f"Estado: {attrs['estado_vehiculo']}")
+        if specs:
+            lines.append("")
+            lines.append("📋 Ficha Técnica:")
+            for s in specs:
+                lines.append(f"  • {s}")
+        docs = []
+        if attrs.get("soat_vigente"):
+            docs.append("✅ SOAT vigente")
+        if attrs.get("revision_tecnica"):
+            docs.append("✅ Revisión técnica al día")
+        if attrs.get("unico_dueno"):
+            docs.append("⭐ Único dueño")
+        if docs:
+            lines.append("  • " + " | ".join(docs))
+        if prod.notas:
+            lines.append("")
+            lines.append(f"📝 {prod.notas.strip()}")
+        lines.append("")
+        lines.append(f"👉 Ver fotos completas y ficha aquí: {share_url}")
+        if wa:
+            lines.append(f"📲 Consultas / WhatsApp: {wa}")
+        marca_tag = "".join(ch for ch in str(attrs.get("marca", "")) if ch.isalnum())
+        tags = ["#KipuStock", "#AutosEnVenta", "#CompraYVentaDeAutos", "#Peru"]
+        if marca_tag:
+            tags.append(f"#{marca_tag}")
+        lines.append(" ".join(tags))
+        return "\n".join(lines)
+
+    lines = [
+        f"🔥 ¡DISPONIBLE EN {page_name}! {prod.nombre}",
+        f"💰 Precio: {precio_txt}",
+    ]
+    if prod.ubicacion:
+        lines.append(f"📍 Ubicación: {prod.ubicacion}")
+    if prod.notas:
+        lines.append(f"📝 {prod.notas.strip()}")
+    lines.append(f"👉 Ver detalles y pedir aquí: {share_url}")
+    if wa:
+        lines.append(f"📲 WhatsApp: {wa}")
+    lines.append("#KipuStock #Marketplace #Ofertas")
+    return "\n".join(lines)
+
+
+@app.get("/api/marketplace/categories")
+def get_marketplace_categories(db: Session = Depends(get_db)):
+    """Retorna la taxonomía de categorías, opciones de vehículos y conteos activos."""
+    taxonomy = get_marketplace_taxonomy()
+    active_products = _build_public_store_products(db)
+    counts: dict = {}
+    subcounts: dict = {}
+    for item in active_products:
+        cat = item.categoria or "General"
+        counts[cat] = counts.get(cat, 0) + 1
+        if item.subcategoria:
+            key = f"{cat}::{item.subcategoria}"
+            subcounts[key] = subcounts.get(key, 0) + 1
+
+    categories_with_counts = []
+    for cat in taxonomy["categories"]:
+        c_copy = dict(cat)
+        c_copy["count"] = counts.get(cat["slug"], 0)
+        c_copy["subcategory_counts"] = {
+            sub: subcounts.get(f"{cat['slug']}::{sub}", 0)
+            for sub in cat.get("subcategories", [])
+        }
+        categories_with_counts.append(c_copy)
+
+    return {
+        "total_active": len(active_products),
+        "categories": categories_with_counts,
+        "vehicle_options": taxonomy["vehicle_options"],
+    }
+
+
+@app.get("/api/marketplace/listings", response_model=List[ProductoTiendaPublico])
+def list_marketplace_public(
+    categoria: Optional[str] = None,
+    subcategoria: Optional[str] = None,
+    q: Optional[str] = None,
+    marca: Optional[str] = None,
+    modelo: Optional[str] = None,
+    anio_min: Optional[int] = None,
+    anio_max: Optional[int] = None,
+    precio_min: Optional[float] = None,
+    precio_max: Optional[float] = None,
+    transmision: Optional[str] = None,
+    combustible: Optional[str] = None,
+    ubicacion: Optional[str] = None,
+    sort: str = "recientes",
+    db: Session = Depends(get_db),
+):
+    """Lista anuncios aprobados del Marketplace con filtros estilo Facebook Marketplace."""
+    items = _build_public_store_products(db)
+    filtered = []
+    q_low = (q or "").strip().lower()
+    cat_low = (categoria or "").strip().lower()
+    sub_low = (subcategoria or "").strip().lower()
+    marca_low = (marca or "").strip().lower()
+    modelo_low = (modelo or "").strip().lower()
+    trans_low = (transmision or "").strip().lower()
+    comb_low = (combustible or "").strip().lower()
+    ubi_low = (ubicacion or "").strip().lower()
+
+    for it in items:
+        if cat_low and cat_low != "all" and (it.categoria or "General").lower() != cat_low:
+            continue
+        if sub_low and sub_low != "all" and (it.subcategoria or "").lower() != sub_low:
+            continue
+        if q_low:
+            haystack = " ".join([
+                it.nombre or "",
+                it.modelo or "",
+                it.notas or "",
+                it.ubicacion or "",
+                it.categoria or "",
+                it.subcategoria or "",
+                json.dumps(it.atributos or {}, ensure_ascii=False),
+            ]).lower()
+            if q_low not in haystack:
+                continue
+        attrs = it.atributos or {}
+        if marca_low and str(attrs.get("marca", "")).lower() != marca_low:
+            continue
+        if modelo_low and modelo_low not in str(attrs.get("modelo_vehiculo", it.modelo or "")).lower():
+            continue
+        if anio_min is not None:
+            try:
+                if int(attrs.get("anio", 0)) < anio_min:
+                    continue
+            except Exception:
+                continue
+        if anio_max is not None:
+            try:
+                if int(attrs.get("anio", 9999)) > anio_max:
+                    continue
+            except Exception:
+                continue
+        if precio_min is not None and (it.precio_venta or 0) < precio_min:
+            continue
+        if precio_max is not None and (it.precio_venta or 0) > precio_max:
+            continue
+        if trans_low and str(attrs.get("transmision", "")).lower() != trans_low:
+            continue
+        if comb_low and str(attrs.get("combustible", "")).lower() != comb_low:
+            continue
+        if ubi_low and ubi_low not in (it.ubicacion or "").lower():
+            continue
+        filtered.append(it)
+
+    if sort == "precio_asc":
+        filtered.sort(key=lambda x: x.precio_venta or 0)
+    elif sort == "precio_desc":
+        filtered.sort(key=lambda x: x.precio_venta or 0, reverse=True)
+    else:
+        filtered.sort(key=lambda x: x.fecha_creacion or datetime.min, reverse=True)
+
+    return filtered
+
+
+@app.get("/api/marketplace/listings/{listing_id}")
+def get_marketplace_listing_detail(listing_id: int, request: Request, db: Session = Depends(get_db)):
+    """Obtiene el detalle completo de un anuncio aprobado junto con su URL compartible para Facebook."""
+    prod = db.query(ProductoPropio).filter(ProductoPropio.id == listing_id).first()
+    if not prod or (prod.estado_moderacion and prod.estado_moderacion != "Aprobado"):
+        raise HTTPException(status_code=404, detail="Anuncio no encontrado o aún pendiente de aprobación")
+
+    cfg = db.query(ConfiguracionTienda).first()
+    base_url = _get_public_base_url(request)
+    share_url = f"{base_url}/anuncio/{prod.id}"
+    serialized = _serialize_public_product(prod, max(1, int(prod.stock or 1)))
+    return {
+        "listing": serialized.model_dump(),
+        "share_url": share_url,
+        "facebook_post_text": _build_facebook_post_text(prod, share_url, cfg),
+    }
+
+
+@app.post("/api/marketplace/upload-photo")
+async def upload_marketplace_photo(file: UploadFile = File(...)):
+    """Sube una foto de vehículo/anuncio desde la tienda pública o admin (hasta 15 MB, formatos de imagen)."""
+    if not file.filename:
+        raise HTTPException(status_code=400, detail="Archivo inválido")
+    allowed_ext = {".jpg", ".jpeg", ".png", ".webp", ".jfif", ".gif", ".bmp", ".avif"}
+    ext = Path(file.filename).suffix.lower()
+    ctype = (file.content_type or "").lower()
+    if ext not in allowed_ext:
+        if ctype.startswith("image/"):
+            ext = ".jpg" if "jpeg" in ctype or "jpg" in ctype else (".png" if "png" in ctype else (".webp" if "webp" in ctype else ".jpg"))
+        else:
+            raise HTTPException(status_code=400, detail="Solo se permiten archivos de imagen (JPG, PNG, WEBP, JFIF, AVIF)")
+
+    content = await file.read()
+    if not content:
+        raise HTTPException(status_code=400, detail="El archivo está vacío")
+    if len(content) > 15 * 1024 * 1024:
+        raise HTTPException(status_code=400, detail="La imagen supera el límite de 15 MB")
+
+    if ext == ".jfif":
+        ext = ".jpg"
+
+    safe_name = f"mkt_{uuid.uuid4().hex[:12]}{ext}"
+    dest = UPLOADS_DIR / safe_name
+    with open(dest, "wb") as f:
+        f.write(content)
+
+    return {"status": "ok", "url": f"/uploads/{safe_name}", "filename": safe_name}
+
+
+def _create_vehicle_record(payload: VehicleSubmitRequest, db: Session, is_admin: bool) -> ProductoPropio:
+    titulo_parts = [str(payload.anio), payload.marca.strip(), payload.modelo_vehiculo.strip()]
+    if payload.version and payload.version.strip():
+        titulo_parts.append(payload.version.strip())
+    titulo = " ".join(titulo_parts)
+
+    fotos_clean = [f.strip() for f in (payload.fotos or []) if f and f.strip()][:15]
+    foto_principal = fotos_clean[0] if fotos_clean else None
+
+    atributos = {
+        "marca": payload.marca.strip(),
+        "modelo_vehiculo": payload.modelo_vehiculo.strip(),
+        "anio": payload.anio,
+        "version": (payload.version or "").strip() or None,
+        "kilometraje": payload.kilometraje,
+        "transmision": payload.transmision,
+        "combustible": payload.combustible,
+        "carroceria": payload.subcategoria,
+        "color": (payload.color or "").strip() or None,
+        "motor": (payload.motor or "").strip() or None,
+        "estado_vehiculo": payload.estado_vehiculo,
+        "soat_vigente": bool(payload.soat_vigente),
+        "revision_tecnica": bool(payload.revision_tecnica),
+        "unico_dueno": bool(payload.unico_dueno),
+        "negociable": bool(payload.negociable),
+        "vendedor_tipo": "KipuStock" if is_admin else (payload.vendedor_tipo or "Particular"),
+    }
+
+    sku_code = f"AUTO-{uuid.uuid4().hex[:6].upper()}"
+    prod = ProductoPropio(
+        nombre=titulo,
+        modelo=f"{payload.marca.strip()} {payload.modelo_vehiculo.strip()} {payload.anio}",
+        sku=sku_code,
+        foto_url=foto_principal,
+        stock=1,
+        costo_unitario=0.0,
+        precio_venta=payload.precio,
+        precio_oferta=payload.precio_anterior if (payload.precio_anterior and payload.precio_anterior > payload.precio) else None,
+        estado="Nuevo" if "Nuevo" in payload.estado_vehiculo else "Saldo",
+        proveedor="KipuStock Autos" if is_admin else f"Vendedor: {payload.vendedor_nombre.strip()}",
+        tiempo_entrega="Coordinación directa",
+        notas=(payload.descripcion or "").strip() or None,
+        categoria="Vehículos",
+        subcategoria=payload.subcategoria,
+        ubicacion=payload.ubicacion.strip(),
+        moneda_origen=payload.moneda.upper(),
+        galeria_fotos_json=json.dumps(fotos_clean, ensure_ascii=False),
+        atributos_json=json.dumps(atributos, ensure_ascii=False),
+        estado_moderacion="Aprobado" if is_admin else "Pendiente",
+        vendedor_nombre=payload.vendedor_nombre.strip(),
+        vendedor_telefono=payload.vendedor_telefono.strip(),
+        es_publicacion_externa=0 if is_admin else 1,
+    )
+    db.add(prod)
+    db.commit()
+    db.refresh(prod)
+    return prod
+
+
+@app.post("/api/marketplace/vehicles/submit", status_code=status.HTTP_201_CREATED)
+def submit_vehicle_public(payload: VehicleSubmitRequest, db: Session = Depends(get_db)):
+    """Permite a cualquier visitante enviar su auto para venta (entra en moderación pendiente)."""
+    prod = _create_vehicle_record(payload, db, is_admin=False)
+    return {
+        "status": "pending_moderation",
+        "id": prod.id,
+        "sku": prod.sku,
+        "nombre": prod.nombre,
+        "estado_moderacion": prod.estado_moderacion,
+        "message": "¡Tu auto fue recibido! El equipo de KipuStock lo revisará y aprobará en breve para publicarlo en el catálogo y nuestra página de Facebook KIPUSTOCK.",
+    }
+
+
+@app.get("/api/admin/marketplace/listings", response_model=List[MarketplaceListingAdminResponse], dependencies=[Depends(require_admin)])
+def list_admin_marketplace_listings(
+    estado_moderacion: Optional[str] = None,
+    categoria: Optional[str] = None,
+    request: Request = None,
+    db: Session = Depends(get_db),
+):
+    """Lista todos los anuncios del Marketplace para revisión, aprobación y difusión en Facebook."""
+    query = db.query(ProductoPropio)
+    if estado_moderacion and estado_moderacion.lower() != "all":
+        query = query.filter(ProductoPropio.estado_moderacion == estado_moderacion)
+    if categoria and categoria.lower() != "all":
+        query = query.filter(ProductoPropio.categoria == categoria)
+
+    rows = query.order_by(ProductoPropio.fecha_creacion.desc()).all()
+    cfg = db.query(ConfiguracionTienda).first()
+    base_url = _get_public_base_url(request) if request else "http://127.0.0.1:8000"
+
+    result: List[MarketplaceListingAdminResponse] = []
+    for p in rows:
+        pub = _serialize_public_product(p, int(p.stock or 0))
+        share_url = f"{base_url}/anuncio/{p.id}"
+        result.append(MarketplaceListingAdminResponse(
+            **pub.model_dump(),
+            estado_moderacion=p.estado_moderacion or "Aprobado",
+            costo_unitario=float(p.costo_unitario or 0.0),
+            facebook_post_text=_build_facebook_post_text(p, share_url, cfg),
+            share_url=share_url,
+        ))
+    return result
+
+
+def _get_fb_credentials(cfg: Optional[ConfiguracionTienda]):
+    page_id = (cfg.facebook_page_id if cfg and cfg.facebook_page_id else os.getenv("FACEBOOK_PAGE_ID", "61596778756883")).strip()
+    token = (cfg.facebook_page_access_token if cfg and cfg.facebook_page_access_token else os.getenv("FACEBOOK_PAGE_ACCESS_TOKEN", "")).strip()
+    auto_pub = bool(cfg.facebook_auto_publish) if cfg and cfg.facebook_auto_publish is not None else False
+    return page_id, token, auto_pub
+
+
+def _publish_prod_to_facebook(prod: ProductoPropio, request: Request, db: Session) -> dict:
+    cfg = db.query(ConfiguracionTienda).first()
+    page_id, token, _ = _get_fb_credentials(cfg)
+    base_url = _get_public_base_url(request)
+    share_url = f"{base_url}/anuncio/{prod.id}"
+    message = _build_facebook_post_text(prod, share_url, cfg)
+    galeria = _parse_json_list(prod.galeria_fotos_json)
+    if prod.foto_url and prod.foto_url not in galeria:
+        galeria = [prod.foto_url] + galeria
+
+    res = publish_listing_to_facebook(
+        page_id=page_id,
+        access_token=token,
+        message=message,
+        photo_urls=galeria,
+        share_url=share_url,
+    )
+    if res.get("ok"):
+        attrs = _parse_json_dict(prod.atributos_json)
+        attrs["facebook_post_id"] = res.get("post_id")
+        attrs["facebook_post_url"] = res.get("post_url")
+        prod.atributos_json = json.dumps(attrs, ensure_ascii=False)
+        db.commit()
+    return res
+
+
+@app.get("/api/admin/facebook/config", dependencies=[Depends(require_admin)])
+def get_admin_facebook_config(db: Session = Depends(get_db)):
+    """Obtiene configuración de autopublicación en Facebook (sin exponer el token completo)."""
+    cfg = db.query(ConfiguracionTienda).first()
+    page_id, token, auto_pub = _get_fb_credentials(cfg)
+    masked = (f"{token[:6]}...{token[-4:]}" if len(token) > 12 else ("***" if token else ""))
+    return {
+        "facebook_page_name": cfg.facebook_page_name if cfg and cfg.facebook_page_name else "KIPUSTOCK",
+        "facebook_page_url": cfg.facebook_page_url if cfg and cfg.facebook_page_url else "https://www.facebook.com/profile.php?id=61596778756883",
+        "facebook_messenger_url": cfg.facebook_messenger_url if cfg and cfg.facebook_messenger_url else "https://m.me/61596778756883",
+        "facebook_page_id": page_id,
+        "facebook_auto_publish": auto_pub,
+        "has_token": bool(token),
+        "masked_token": masked,
+    }
+
+
+@app.put("/api/admin/facebook/config", dependencies=[Depends(require_admin)])
+def update_admin_facebook_config(payload: FacebookAutoConfigUpdate, db: Session = Depends(get_db)):
+    """Guarda Page ID, Page Access Token y modo de publicación automática en Facebook."""
+    cfg = db.query(ConfiguracionTienda).first()
+    if not cfg:
+        cfg = ConfiguracionTienda()
+        db.add(cfg)
+
+    if payload.facebook_page_name is not None:
+        cfg.facebook_page_name = payload.facebook_page_name.strip() or "KIPUSTOCK"
+    if payload.facebook_page_url is not None:
+        cfg.facebook_page_url = payload.facebook_page_url.strip() or None
+    if payload.facebook_messenger_url is not None:
+        cfg.facebook_messenger_url = payload.facebook_messenger_url.strip() or None
+    if payload.facebook_page_id is not None:
+        cfg.facebook_page_id = payload.facebook_page_id.strip() or None
+    if payload.facebook_page_access_token is not None and payload.facebook_page_access_token.strip():
+        cfg.facebook_page_access_token = payload.facebook_page_access_token.strip()
+    if payload.facebook_auto_publish is not None:
+        cfg.facebook_auto_publish = 1 if payload.facebook_auto_publish else 0
+
+    db.commit()
+    db.refresh(cfg)
+    return get_admin_facebook_config(db)
+
+
+@app.post("/api/admin/facebook/test", dependencies=[Depends(require_admin)])
+def test_admin_facebook_connection(db: Session = Depends(get_db)):
+    """Prueba la conexión en vivo con Meta Graph API y auto-guarda el Page ID / Page Token real si fue detectado."""
+    cfg = db.query(ConfiguracionTienda).first()
+    page_id, token, _ = _get_fb_credentials(cfg)
+    result = test_facebook_connection(page_id, token)
+    if result.get("ok") and cfg:
+        changed = False
+        if result.get("page_id") and result["page_id"] != cfg.facebook_page_id:
+            cfg.facebook_page_id = result["page_id"]
+            changed = True
+        if result.get("resolved_token") and result["resolved_token"] != cfg.facebook_page_access_token:
+            cfg.facebook_page_access_token = result["resolved_token"]
+            changed = True
+        if result.get("page_name") and not cfg.facebook_page_name:
+            cfg.facebook_page_name = result["page_name"]
+            changed = True
+        if changed:
+            db.commit()
+    result.pop("resolved_token", None)
+    return result
+
+
+@app.post("/api/admin/marketplace/listings/{listing_id}/publish-facebook", dependencies=[Depends(require_admin)])
+def publish_listing_facebook_now(listing_id: int, request: Request, db: Session = Depends(get_db)):
+    """Publica inmediatamente el vehículo (con hasta 10 fotos) en la página de Facebook KIPUSTOCK."""
+    prod = db.query(ProductoPropio).filter(ProductoPropio.id == listing_id).first()
+    if not prod:
+        raise HTTPException(status_code=404, detail="Anuncio no encontrado")
+    res = _publish_prod_to_facebook(prod, request, db)
+    if not res.get("ok"):
+        raise HTTPException(status_code=400, detail=res.get("error") or "No se pudo publicar en Facebook")
+    return res
+
+
+@app.get("/api/admin/marketplace/listings/{listing_id}/marketplace-kit", dependencies=[Depends(require_admin)])
+def get_facebook_marketplace_kit(listing_id: int, request: Request, db: Session = Depends(get_db)):
+    """Devuelve los campos en el orden exacto de Facebook Marketplace (Vehículos) para publicar en segundos."""
+    prod = db.query(ProductoPropio).filter(ProductoPropio.id == listing_id).first()
+    if not prod:
+        raise HTTPException(status_code=404, detail="Anuncio no encontrado")
+
+    cfg = db.query(ConfiguracionTienda).first()
+    attrs = _parse_json_dict(prod.atributos_json)
+    galeria = _parse_json_list(prod.galeria_fotos_json)
+    if prod.foto_url and prod.foto_url not in galeria:
+        galeria = [prod.foto_url] + galeria
+
+    base_url = _get_public_base_url(request)
+    share_url = f"{base_url}/anuncio/{prod.id}"
+    moneda = (prod.moneda_origen or "PEN").upper()
+    simbolo = "US$" if moneda == "USD" else "S/"
+    wa = (prod.vendedor_telefono or (cfg.whatsapp_ventas if cfg else "51944830586") or "").strip()
+
+    desc_lines = [
+        f"🚗 {prod.nombre} en venta - KIPUSTOCK",
+        f"💰 Precio: {simbolo} {prod.precio_venta:,.0f}" + (" (Negociable)" if attrs.get("negociable") else ""),
+    ]
+    if prod.ubicacion:
+        desc_lines.append(f"📍 Ubicación: {prod.ubicacion}")
+    if attrs.get("kilometraje") is not None:
+        try:
+            desc_lines.append(f"🛣️ Kilometraje: {int(attrs['kilometraje']):,} km")
+        except Exception:
+            pass
+    if attrs.get("transmision"):
+        desc_lines.append(f"⚙️ Transmisión: {attrs['transmision']}")
+    if attrs.get("combustible"):
+        desc_lines.append(f"⛽ Combustible: {attrs['combustible']}")
+    if attrs.get("motor"):
+        desc_lines.append(f"🔧 Motor: {attrs['motor']}")
+    if attrs.get("color"):
+        desc_lines.append(f"🎨 Color: {attrs['color']}")
+    docs = []
+    if attrs.get("soat_vigente"):
+        docs.append("SOAT vigente")
+    if attrs.get("revision_tecnica"):
+        docs.append("Revisión técnica al día")
+    if attrs.get("unico_dueno"):
+        docs.append("Único dueño")
+    if docs:
+        desc_lines.append("✅ " + " | ".join(docs))
+    if prod.notas:
+        desc_lines.append("")
+        desc_lines.append(prod.notas.strip())
+    if wa:
+        desc_lines.append("")
+        desc_lines.append(f"📲 Consultas y citas por WhatsApp: {wa}")
+    if share_url.startswith("https://"):
+        desc_lines.append(f"🔗 Más fotos y ficha completa: {share_url}")
+
+    sub = (prod.subcategoria or "Sedanes").lower()
+    tipo_mkt = "Motocicleta" if "moto" in sub else ("Camioneta / Pick-up" if "camioneta" in sub else "Auto / Camioneta")
+
+    return {
+        "id": prod.id,
+        "nombre": prod.nombre,
+        "create_url": "https://www.facebook.com/marketplace/create/vehicle",
+        "photos_zip_url": f"/api/admin/marketplace/listings/{prod.id}/photos-zip",
+        "fotos_count": len(galeria),
+        "publicado_en_marketplace": bool(attrs.get("publicado_en_marketplace")),
+        "fields": {
+            "tipo_vehiculo": tipo_mkt,
+            "anio": str(attrs.get("anio") or ""),
+            "marca": str(attrs.get("marca") or ""),
+            "modelo": str(attrs.get("modelo_vehiculo") or prod.modelo or ""),
+            "precio": str(int(round(prod.precio_venta or 0))),
+            "moneda": moneda,
+            "kilometraje": str(attrs.get("kilometraje") if attrs.get("kilometraje") is not None else "0"),
+            "carroceria": str(prod.subcategoria or attrs.get("carroceria") or "Sedanes"),
+            "transmision": str(attrs.get("transmision") or "Automática"),
+            "combustible": str(attrs.get("combustible") or "Gasolina"),
+            "color": str(attrs.get("color") or ""),
+            "estado": str(attrs.get("estado_vehiculo") or "Excelente"),
+            "ubicacion": str(prod.ubicacion or ""),
+        },
+        "descripcion_marketplace": "\n".join(desc_lines),
+    }
+
+
+@app.get("/api/admin/marketplace/listings/{listing_id}/photos-zip", dependencies=[Depends(require_admin)])
+def download_vehicle_photos_zip(listing_id: int, db: Session = Depends(get_db)):
+    """Empaqueta las fotos del vehículo en un archivo .ZIP listo para arrastrar a Facebook Marketplace."""
+    import io
+    import zipfile
+
+    prod = db.query(ProductoPropio).filter(ProductoPropio.id == listing_id).first()
+    if not prod:
+        raise HTTPException(status_code=404, detail="Anuncio no encontrado")
+
+    galeria = _parse_json_list(prod.galeria_fotos_json)
+    if prod.foto_url and prod.foto_url not in galeria:
+        galeria = [prod.foto_url] + galeria
+
+    buf = io.BytesIO()
+    added = 0
+    with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as zf:
+        for idx, raw_url in enumerate(galeria[:15], start=1):
+            clean = raw_url.strip()
+            local_p = None
+            if clean.startswith("/uploads/"):
+                cand = UPLOADS_DIR / clean[len("/uploads/"):]
+                if cand.is_file():
+                    local_p = cand
+            elif clean.startswith("/product_images/"):
+                cand = PRODUCT_IMAGES_DIR / clean[len("/product_images/"):]
+                if cand.is_file():
+                    local_p = cand
+            if local_p:
+                ext = local_p.suffix or ".jpg"
+                zf.write(local_p, arcname=f"{idx:02d}_{prod.sku or prod.id}{ext}")
+                added += 1
+
+    if added == 0:
+        raise HTTPException(status_code=404, detail="Este vehículo no tiene fotos locales para descargar.")
+
+    buf.seek(0)
+    filename = f"fotos_{(prod.sku or prod.id)}.zip"
+    return StreamingResponse(
+        buf,
+        media_type="application/zip",
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )
+
+
+@app.post("/api/admin/marketplace/listings/{listing_id}/mark-marketplace", dependencies=[Depends(require_admin)])
+def mark_vehicle_marketplace_status(listing_id: int, published: bool = True, db: Session = Depends(get_db)):
+    """Marca o desmarca un vehículo como publicado en Facebook Marketplace."""
+    prod = db.query(ProductoPropio).filter(ProductoPropio.id == listing_id).first()
+    if not prod:
+        raise HTTPException(status_code=404, detail="Anuncio no encontrado")
+    attrs = _parse_json_dict(prod.atributos_json)
+    attrs["publicado_en_marketplace"] = bool(published)
+    prod.atributos_json = json.dumps(attrs, ensure_ascii=False)
+    db.commit()
+    return {"status": "ok", "id": prod.id, "publicado_en_marketplace": bool(published)}
+
+
+@app.post("/api/admin/marketplace/vehicles", status_code=status.HTTP_201_CREATED, dependencies=[Depends(require_admin)])
+def create_vehicle_admin(payload: VehicleSubmitRequest, request: Request, db: Session = Depends(get_db)):
+    """Publica un auto directamente desde el panel admin (aprobado al instante y autopublica en FB si está activo)."""
+    prod = _create_vehicle_record(payload, db, is_admin=True)
+    cfg = db.query(ConfiguracionTienda).first()
+    base_url = _get_public_base_url(request)
+    share_url = f"{base_url}/anuncio/{prod.id}"
+    _, token, auto_pub = _get_fb_credentials(cfg)
+    fb_auto_result = _publish_prod_to_facebook(prod, request, db) if (auto_pub and token) else None
+    return {
+        "status": "approved",
+        "id": prod.id,
+        "sku": prod.sku,
+        "nombre": prod.nombre,
+        "share_url": share_url,
+        "facebook_post_text": _build_facebook_post_text(prod, share_url, cfg),
+        "facebook_auto_result": fb_auto_result,
+        "message": "Vehículo publicado y activo en la tienda.",
+    }
+
+
+@app.put("/api/admin/marketplace/vehicles/{listing_id}", dependencies=[Depends(require_admin)])
+def update_vehicle_admin(listing_id: int, payload: VehicleSubmitRequest, request: Request, db: Session = Depends(get_db)):
+    """Actualiza todos los datos, precio, moneda y fotos (hasta 15) de un vehículo existente."""
+    prod = db.query(ProductoPropio).filter(ProductoPropio.id == listing_id).first()
+    if not prod:
+        raise HTTPException(status_code=404, detail="Vehículo no encontrado")
+
+    titulo_parts = [str(payload.anio), payload.marca.strip(), payload.modelo_vehiculo.strip()]
+    if payload.version and payload.version.strip():
+        titulo_parts.append(payload.version.strip())
+    titulo = " ".join(titulo_parts)
+
+    fotos_clean = [f.strip() for f in (payload.fotos or []) if f and f.strip()][:15]
+    foto_principal = fotos_clean[0] if fotos_clean else None
+
+    atributos = {
+        "marca": payload.marca.strip(),
+        "modelo_vehiculo": payload.modelo_vehiculo.strip(),
+        "anio": payload.anio,
+        "version": (payload.version or "").strip() or None,
+        "kilometraje": payload.kilometraje,
+        "transmision": payload.transmision,
+        "combustible": payload.combustible,
+        "carroceria": payload.subcategoria,
+        "color": (payload.color or "").strip() or None,
+        "motor": (payload.motor or "").strip() or None,
+        "estado_vehiculo": payload.estado_vehiculo,
+        "soat_vigente": bool(payload.soat_vigente),
+        "revision_tecnica": bool(payload.revision_tecnica),
+        "unico_dueno": bool(payload.unico_dueno),
+        "negociable": bool(payload.negociable),
+        "vendedor_tipo": payload.vendedor_tipo or "KipuStock",
+    }
+
+    prod.nombre = titulo
+    prod.modelo = f"{payload.marca.strip()} {payload.modelo_vehiculo.strip()} {payload.anio}"
+    prod.foto_url = foto_principal
+    prod.precio_venta = payload.precio
+    prod.precio_oferta = payload.precio_anterior if (payload.precio_anterior and payload.precio_anterior > payload.precio) else None
+    prod.estado = "Nuevo" if "Nuevo" in payload.estado_vehiculo else "Saldo"
+    prod.notas = (payload.descripcion or "").strip() or None
+    prod.categoria = "Vehículos"
+    prod.subcategoria = payload.subcategoria
+    prod.ubicacion = payload.ubicacion.strip()
+    prod.moneda_origen = payload.moneda.upper()
+    prod.galeria_fotos_json = json.dumps(fotos_clean, ensure_ascii=False)
+    prod.atributos_json = json.dumps(atributos, ensure_ascii=False)
+    prod.vendedor_nombre = payload.vendedor_nombre.strip()
+    prod.vendedor_telefono = payload.vendedor_telefono.strip()
+
+    db.commit()
+    db.refresh(prod)
+
+    cfg = db.query(ConfiguracionTienda).first()
+    base_url = _get_public_base_url(request)
+    share_url = f"{base_url}/anuncio/{prod.id}"
+    return {
+        "status": "updated",
+        "id": prod.id,
+        "sku": prod.sku,
+        "nombre": prod.nombre,
+        "share_url": share_url,
+        "facebook_post_text": _build_facebook_post_text(prod, share_url, cfg),
+        "message": "Vehículo actualizado correctamente.",
+    }
+
+
+@app.delete("/api/admin/marketplace/listings/{listing_id}", dependencies=[Depends(require_admin)])
+def delete_marketplace_listing(listing_id: int, db: Session = Depends(get_db)):
+    """Elimina un anuncio del Marketplace."""
+    prod = db.query(ProductoPropio).filter(ProductoPropio.id == listing_id).first()
+    if not prod:
+        raise HTTPException(status_code=404, detail="Anuncio no encontrado")
+    db.delete(prod)
+    db.commit()
+    return {"status": "deleted", "id": listing_id}
+
+
+@app.post("/api/admin/marketplace/listings/{listing_id}/approve", dependencies=[Depends(require_admin)])
+def approve_marketplace_listing(listing_id: int, request: Request, db: Session = Depends(get_db)):
+    """Aprueba un anuncio pendiente para que aparezca públicamente en /tienda."""
+    prod = db.query(ProductoPropio).filter(ProductoPropio.id == listing_id).first()
+    if not prod:
+        raise HTTPException(status_code=404, detail="Anuncio no encontrado")
+    prod.estado_moderacion = "Aprobado"
+    if (prod.stock or 0) <= 0:
+        prod.stock = 1
+    db.commit()
+    db.refresh(prod)
+    cfg = db.query(ConfiguracionTienda).first()
+    base_url = _get_public_base_url(request)
+    share_url = f"{base_url}/anuncio/{prod.id}"
+    _, token, auto_pub = _get_fb_credentials(cfg)
+    fb_auto_result = _publish_prod_to_facebook(prod, request, db) if (auto_pub and token) else None
+    return {
+        "status": "approved",
+        "id": prod.id,
+        "nombre": prod.nombre,
+        "share_url": share_url,
+        "facebook_post_text": _build_facebook_post_text(prod, share_url, cfg),
+        "facebook_auto_result": fb_auto_result,
+    }
+
+
+@app.post("/api/admin/marketplace/listings/{listing_id}/reject", dependencies=[Depends(require_admin)])
+def reject_marketplace_listing(listing_id: int, payload: Optional[MarketplaceModerationRequest] = None, db: Session = Depends(get_db)):
+    """Rechaza un anuncio pendiente."""
+    prod = db.query(ProductoPropio).filter(ProductoPropio.id == listing_id).first()
+    if not prod:
+        raise HTTPException(status_code=404, detail="Anuncio no encontrado")
+    prod.estado_moderacion = "Rechazado"
+    if payload and payload.motivo:
+        prod.notas = f"[Rechazado: {payload.motivo.strip()}]\n{prod.notas or ''}".strip()
+    db.commit()
+    return {"status": "rejected", "id": prod.id}
+
+
+@app.get("/api/admin/marketplace/listings/{listing_id}/facebook-post", dependencies=[Depends(require_admin)])
+def get_facebook_post_for_listing(listing_id: int, request: Request, db: Session = Depends(get_db)):
+    """Genera el copy listo para pegar en la página de Facebook KIPUSTOCK junto con el link Open Graph."""
+    prod = db.query(ProductoPropio).filter(ProductoPropio.id == listing_id).first()
+    if not prod:
+        raise HTTPException(status_code=404, detail="Anuncio no encontrado")
+    cfg = db.query(ConfiguracionTienda).first()
+    base_url = _get_public_base_url(request)
+    share_url = f"{base_url}/anuncio/{prod.id}"
+    return {
+        "id": prod.id,
+        "share_url": share_url,
+        "facebook_page_url": cfg.facebook_page_url if cfg else "https://www.facebook.com/KIPUSTOCK",
+        "facebook_post_text": _build_facebook_post_text(prod, share_url, cfg),
+    }
+
+
+@app.get("/anuncio/{listing_id}", response_class=HTMLResponse)
+def serve_opengraph_listing_page(listing_id: int, request: Request, db: Session = Depends(get_db)):
+    """
+    Página compartible con metadatos Open Graph (og:title, og:description, og:image, og:url)
+    para que al pegar el enlace en Facebook (página KIPUSTOCK) se muestre la tarjeta profesional
+    con foto y precio, y al hacer clic redirija al detalle dentro de /tienda.
+    """
+    prod = db.query(ProductoPropio).filter(ProductoPropio.id == listing_id).first()
+    base_url = _get_public_base_url(request)
+    target_url = f"/tienda?anuncio={listing_id}"
+
+    if not prod or (prod.estado_moderacion and prod.estado_moderacion != "Aprobado"):
+        return HTMLResponse(
+            content=f'<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8"><meta http-equiv="refresh" content="0;url=/tienda"><title>KipuStock Marketplace</title></head><body>Redirigiendo a <a href="/tienda">KipuStock</a>...</body></html>',
+            status_code=200,
+        )
+
+    attrs = _parse_json_dict(prod.atributos_json)
+    moneda = (prod.moneda_origen or "PEN").upper()
+    simbolo = "US$" if moneda == "USD" else "S/"
+    precio_str = f"{simbolo} {prod.precio_venta:,.0f}" if prod.precio_venta >= 100 else f"{simbolo} {prod.precio_venta:,.2f}"
+
+    og_title = html.escape(f"{prod.nombre} · {precio_str} | KIPUSTOCK")
+    desc_parts = []
+    if prod.ubicacion:
+        desc_parts.append(prod.ubicacion)
+    if attrs.get("kilometraje") is not None:
+        try:
+            desc_parts.append(f"{int(attrs['kilometraje']):,} km")
+        except Exception:
+            pass
+    if attrs.get("transmision"):
+        desc_parts.append(str(attrs["transmision"]))
+    if attrs.get("combustible"):
+        desc_parts.append(str(attrs["combustible"]))
+    if prod.notas:
+        desc_parts.append(prod.notas[:160])
+    og_desc = html.escape(" • ".join(desc_parts) or "Compra y venta verificada en KipuStock.")
+
+    img_path = prod.foto_url or ""
+    if img_path.startswith("http://") or img_path.startswith("https://"):
+        og_image = html.escape(img_path)
+    elif img_path.startswith("/"):
+        og_image = html.escape(f"{base_url}{img_path}")
+    else:
+        og_image = ""
+
+    og_url = html.escape(f"{base_url}/anuncio/{listing_id}")
+    image_meta = f'<meta property="og:image" content="{og_image}">' if og_image else ""
+
+    page_html = f"""<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{og_title}</title>
+  <meta property="og:type" content="product">
+  <meta property="og:site_name" content="KIPUSTOCK Marketplace">
+  <meta property="og:title" content="{og_title}">
+  <meta property="og:description" content="{og_desc}">
+  <meta property="og:url" content="{og_url}">
+  {image_meta}
+  <meta name="twitter:card" content="summary_large_image">
+  <meta http-equiv="refresh" content="0;url={target_url}">
+  <script>window.location.replace({json.dumps(target_url)});</script>
+</head>
+<body style="font-family:Inter,sans-serif;background:#0f172a;color:#f8fafc;display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0;">
+  <div style="text-align:center;padding:2rem;">
+    <h1 style="font-size:1.3rem;">{og_title}</h1>
+    <p style="color:#94a3b8;">Abriendo ficha en KipuStock Marketplace...</p>
+    <a href="{target_url}" style="color:#38bdf8;">Continuar al anuncio →</a>
+  </div>
+</body>
+</html>"""
+    return HTMLResponse(content=page_html, status_code=200)
 
 
 if __name__ == "__main__":

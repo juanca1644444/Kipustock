@@ -1173,14 +1173,15 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     const query = DOM.searchQuery.value.trim();
-    const selectedSites = state.selectedSites && state.selectedSites.length > 0
-      ? [...state.selectedSites]
-      : Array.from(document.querySelectorAll("input[name='targetSite']")).map(cb => cb.value);
+    const selectedSites = ["Google IA"];
 
-    if (selectedSites.length === 0) {
-      showToast("Selecciona al menos una tienda en los filtros para rastrear", "warning");
+    if (!query && !state.uploadedSearchImage) {
+      showToast("Escribe qué deseas buscar o sube una foto primero", "warning");
       return;
     }
+
+    const googleCardPre = document.getElementById("googleAiAnswerCard");
+    if (googleCardPre) googleCardPre.classList.add("hidden");
 
     // BORRADO INMEDIATO DE RESULTADOS ANTERIORES:
     // Limpia la grilla de productos de la primera búsqueda para que la nueva avance de inmediato
@@ -1326,17 +1327,20 @@ document.addEventListener("DOMContentLoaded", () => {
       // Renderizar etiquetas de diagnóstico de cada tienda consultada
       renderStoreStatusBar(estadoTiendas);
 
+      // Renderizar Respuesta directa de Google IA y fuentes verificadas
+      renderGoogleAiAnswerCard(data, query);
+
       // Actualizar badge de estado IA
       if (DOM.aiStatusBadge && DOM.aiStatusBadgeText) {
-        if (data.ai_status === "success") {
+        if (data.ai_status === "ok" || data.ai_status === "success") {
           DOM.aiStatusBadge.className = "ai-status-badge";
-          DOM.aiStatusBadgeText.textContent = "Gemini 2.5 Flash Online";
+          DOM.aiStatusBadgeText.textContent = data.ai_message || "Google IA · Búsqueda en Vivo";
         } else if (data.ai_status === "sin_resultados") {
           DOM.aiStatusBadge.className = "ai-status-badge fallback";
           DOM.aiStatusBadgeText.textContent = "0 Resultados en Vivo";
         } else {
           DOM.aiStatusBadge.className = "ai-status-badge fallback";
-          DOM.aiStatusBadgeText.textContent = "Modo Fallback Heurístico";
+          DOM.aiStatusBadgeText.textContent = data.ai_message || "Aviso Google IA";
         }
       }
 
@@ -1501,6 +1505,166 @@ document.addEventListener("DOMContentLoaded", () => {
     if (s.includes("plazavea")) return "badge-site-plazavea";
     if (s.includes("promart")) return "badge-site-promart";
     return "";
+  }
+
+  function renderGoogleAiAnswerCard(data, query) {
+    const card = document.getElementById("googleAiAnswerCard");
+    if (!card) return;
+    const answerText = (data && data.google_ai_answer) ? String(data.google_ai_answer).trim() : "";
+    const sources = Array.isArray(data && data.google_sources) ? data.google_sources : [];
+    const summary = (data && data.price_summary) || null;
+
+    if (!answerText && sources.length === 0) {
+      card.classList.add("hidden");
+      return;
+    }
+
+    const metaEl = document.getElementById("googleAiMetaLine");
+    if (metaEl) metaEl.textContent = data.ai_message || "Google IA · Búsqueda Web en Vivo";
+
+    const gBtn = document.getElementById("googleAiOpenGoogleBtn");
+    if (gBtn) {
+      gBtn.href = `https://www.google.com/search?udm=50&q=${encodeURIComponent(query || "")}`;
+      gBtn.textContent = "✨ Abrir en Modo IA de Google ↗";
+    }
+
+    const summaryRow = document.getElementById("googleAiPriceSummaryRow");
+    const linksDrawer = document.getElementById("googleAiPriceLinksDrawer");
+    if (linksDrawer) {
+      linksDrawer.classList.add("hidden");
+      linksDrawer.innerHTML = "";
+    }
+    if (summaryRow) {
+      const sym = (summary && summary.moneda === "USD") ? "US$" : "S/";
+      const items = Array.isArray(data && data.resultados) ? data.resultados : [];
+      const pills = [];
+      if (summary && Number(summary.minimo) > 0) {
+        pills.push(`<button type="button" class="gai-price-pill" data-price-bucket="minimo" title="Clic para ver los enlaces del precio mínimo" style="cursor:pointer;padding:6px 12px;border-radius:10px;background:rgba(16,185,129,0.14);border:1px solid rgba(16,185,129,0.45);font-size:0.8rem;color:#f8fafc;display:inline-flex;align-items:center;gap:5px;"><span style="color:#94a3b8;">Mínimo:</span><strong style="color:#34d399;">${sym} ${Number(summary.minimo).toLocaleString("es-PE")}</strong><span style="font-size:0.7rem;color:#34d399;">🔗▾</span></button>`);
+      }
+      if (summary && Number(summary.promedio) > 0) {
+        pills.push(`<button type="button" class="gai-price-pill" data-price-bucket="promedio" title="Clic para ver los enlaces del precio promedio" style="cursor:pointer;padding:6px 12px;border-radius:10px;background:rgba(56,189,248,0.14);border:1px solid rgba(56,189,248,0.45);font-size:0.8rem;color:#f8fafc;display:inline-flex;align-items:center;gap:5px;"><span style="color:#94a3b8;">Promedio:</span><strong style="color:#38bdf8;">${sym} ${Number(summary.promedio).toLocaleString("es-PE")}</strong><span style="font-size:0.7rem;color:#38bdf8;">🔗▾</span></button>`);
+      }
+      if (summary && Number(summary.maximo) > 0) {
+        pills.push(`<button type="button" class="gai-price-pill" data-price-bucket="maximo" title="Clic para ver los enlaces del precio máximo" style="cursor:pointer;padding:6px 12px;border-radius:10px;background:rgba(148,163,184,0.14);border:1px solid rgba(148,163,184,0.4);font-size:0.8rem;color:#f8fafc;display:inline-flex;align-items:center;gap:5px;"><span style="color:#94a3b8;">Máximo:</span><strong style="color:#f8fafc;">${sym} ${Number(summary.maximo).toLocaleString("es-PE")}</strong><span style="font-size:0.7rem;color:#cbd5e1;">🔗▾</span></button>`);
+      }
+      if (summary && Number(summary.venta_recomendada) > 0) {
+        pills.push(`<button type="button" class="gai-price-pill" data-price-bucket="venta" title="Clic para ver enlaces de referencia de venta" style="cursor:pointer;padding:6px 12px;border-radius:10px;background:rgba(245,158,11,0.16);border:1px solid rgba(245,158,11,0.45);font-size:0.8rem;color:#f8fafc;display:inline-flex;align-items:center;gap:5px;"><span style="color:#cbd5e1;">Venta sugerida:</span><strong style="color:#fbbf24;">${sym} ${Number(summary.venta_recomendada).toLocaleString("es-PE")}</strong><span style="font-size:0.7rem;color:#fbbf24;">🔗▾</span></button>`);
+      }
+      summaryRow.innerHTML = pills.join("");
+      summaryRow.style.display = pills.length ? "flex" : "none";
+
+      let activeBucket = null;
+      summaryRow.querySelectorAll(".gai-price-pill").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const bucket = btn.dataset.priceBucket;
+          if (!linksDrawer) return;
+          if (activeBucket === bucket && !linksDrawer.classList.contains("hidden")) {
+            linksDrawer.classList.add("hidden");
+            activeBucket = null;
+            return;
+          }
+          activeBucket = bucket;
+
+          const priced = items.filter((x) => Number(x.precio_compra) > 0 && x.url);
+          let chosen = [];
+          let heading = "";
+
+          if (bucket === "minimo") {
+            heading = `🟢 Dónde encontrar los precios más bajos (alrededor de ${sym} ${Number(summary.minimo).toLocaleString("es-PE")})`;
+            chosen = [...priced].sort((a, b) => Number(a.precio_compra) - Number(b.precio_compra)).slice(0, 5);
+          } else if (bucket === "maximo") {
+            heading = `⚪ Opciones tope de gama / precio máximo (hasta ${sym} ${Number(summary.maximo).toLocaleString("es-PE")})`;
+            chosen = [...priced].sort((a, b) => Number(b.precio_compra) - Number(a.precio_compra)).slice(0, 5);
+          } else if (bucket === "promedio") {
+            const avg = Number(summary.promedio) || 0;
+            heading = `🔵 Opciones más cercanas al precio promedio (${sym} ${avg.toLocaleString("es-PE")})`;
+            chosen = [...priced].sort((a, b) => Math.abs(Number(a.precio_compra) - avg) - Math.abs(Number(b.precio_compra) - avg)).slice(0, 5);
+          } else {
+            heading = `🟡 Mejores oportunidades para vender alrededor de ${sym} ${Number(summary.venta_recomendada).toLocaleString("es-PE")}`;
+            chosen = [...priced].sort((a, b) => Number(b.ganancia_neta || 0) - Number(a.ganancia_neta || 0)).slice(0, 5);
+          }
+
+          const rowsHtml = chosen.map((it) => {
+            const safeUrl = String(it.url || "").replace(/"/g, "&quot;");
+            const safeTitle = String(it.titulo || "Opción").replace(/</g, "&lt;");
+            const safeStore = String(it.tienda || "Web").replace(/</g, "&lt;");
+            const itemSym = (it.moneda === "USD") ? "US$" : "S/";
+            const priceStr = `${itemSym} ${Number(it.precio_compra).toLocaleString("es-PE")}`;
+            return `
+              <a href="${safeUrl}" target="_blank" rel="noopener noreferrer" style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:7px 10px;border-radius:8px;background:rgba(30,41,59,0.85);border:1px solid rgba(148,163,184,0.22);text-decoration:none;color:#f8fafc;font-size:0.82rem;">
+                <span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"><strong>${safeTitle}</strong> <span style="color:#94a3b8;">· ${safeStore}</span></span>
+                <span style="white-space:nowrap;color:#34d399;font-weight:700;">${priceStr} ↗</span>
+              </a>`;
+          });
+
+          const extraSources = sources.slice(0, 4).map((s) => {
+            const safeUrl = String(s.url || "").replace(/"/g, "&quot;");
+            const safeTitle = String(s.title || s.domain || "Fuente").replace(/</g, "&lt;");
+            const safeDomain = String(s.domain || "").replace(/</g, "&lt;");
+            return `
+              <a href="${safeUrl}" target="_blank" rel="noopener noreferrer" style="display:inline-flex;align-items:center;gap:5px;padding:4px 9px;border-radius:999px;background:rgba(37,99,235,0.16);border:1px solid rgba(56,189,248,0.35);color:#93c5fd;text-decoration:none;font-size:0.76rem;font-weight:600;">
+                🔗 ${safeTitle} <span style="color:#64748b;font-weight:400;">(${safeDomain})</span>
+              </a>`;
+          }).join("");
+
+          const googleDirectUrl = `https://www.google.com/search?q=${encodeURIComponent((query || "") + " precio Peru")}`;
+          linksDrawer.innerHTML = `
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:0.55rem;">
+              <strong style="font-size:0.84rem;color:#f8fafc;">${heading}</strong>
+              <button type="button" id="btnClosePriceDrawer" style="background:none;border:none;color:#94a3b8;font-size:1.1rem;cursor:pointer;line-height:1;">&times;</button>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:6px;margin-bottom:0.65rem;">
+              ${rowsHtml.length ? rowsHtml.join("") : `<div style="font-size:0.8rem;color:#94a3b8;">Usa las fuentes directas encontradas abajo para ver el detalle actualizado:</div>`}
+            </div>
+            <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;">
+              ${extraSources}
+              <a href="${googleDirectUrl}" target="_blank" rel="noopener noreferrer" style="display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:999px;background:rgba(16,185,129,0.18);border:1px solid rgba(16,185,129,0.4);color:#6ee7b7;text-decoration:none;font-size:0.76rem;font-weight:700;">
+                🔎 Más resultados en Google ↗
+              </a>
+            </div>
+          `;
+          linksDrawer.classList.remove("hidden");
+          const closeBtn = document.getElementById("btnClosePriceDrawer");
+          if (closeBtn) {
+            closeBtn.addEventListener("click", () => {
+              linksDrawer.classList.add("hidden");
+              activeBucket = null;
+            });
+          }
+        });
+      });
+    }
+
+    const bodyEl = document.getElementById("googleAiAnswerBody");
+    if (bodyEl) {
+      const escaped = answerText
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/\*\*(.+?)\*\*/g, "<strong style='color:#ffffff;'>$1</strong>");
+      bodyEl.innerHTML = escaped;
+    }
+
+    const srcWrap = document.getElementById("googleAiSourcesWrap");
+    const srcList = document.getElementById("googleAiSourcesList");
+    if (srcWrap && srcList) {
+      if (sources.length > 0) {
+        srcList.innerHTML = sources
+          .slice(0, 10)
+          .map((s) => {
+            const safeUrl = String(s.url || "").replace(/"/g, "&quot;");
+            const safeTitle = String(s.title || s.domain || "Fuente").replace(/</g, "&lt;");
+            const safeDomain = String(s.domain || "").replace(/</g, "&lt;");
+            return `<a href="${safeUrl}" target="_blank" rel="noopener noreferrer" style="display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:999px;background:rgba(30,41,59,0.9);border:1px solid rgba(56,189,248,0.3);color:#93c5fd;text-decoration:none;font-size:0.78rem;font-weight:600;"><span>🔗</span><span>${safeTitle}</span><span style="color:#64748b;font-weight:400;">(${safeDomain})</span></a>`;
+          })
+          .join("");
+        srcWrap.style.display = "block";
+      } else {
+        srcWrap.style.display = "none";
+      }
+    }
+
+    card.classList.remove("hidden");
   }
 
   function renderSearchResults() {
@@ -2202,6 +2366,11 @@ document.addEventListener("DOMContentLoaded", () => {
             <div class="table-prod-info">
               <span class="table-prod-title">${item.nombre}</span>
               <span class="table-prod-sub">${item.modelo ? 'Mod: ' + item.modelo : ''} ${item.sku ? '• SKU: ' + item.sku : ''}</span>
+              <div style="margin-top:5px;">
+                <button type="button" class="btn btn-outline-danger btn-xs btn-delete-prod-inline" data-id="${item.id}" title="Eliminar producto del inventario" style="padding:2px 8px;font-size:0.72rem;border-color:#ef4444;color:#ef4444;background:rgba(239,68,68,0.08);">
+                  🗑️ Eliminar
+                </button>
+              </div>
             </div>
           </div>
         </td>
@@ -2245,7 +2414,7 @@ document.addEventListener("DOMContentLoaded", () => {
               + Lote
             </button>
             <button class="btn btn-outline-danger btn-xs btn-delete-prod" data-id="${item.id}" title="Eliminar producto">
-              &times;
+              🗑️ Eliminar
             </button>
           </div>
         </td>
@@ -2285,8 +2454,12 @@ document.addEventListener("DOMContentLoaded", () => {
         });
       });
 
-      // Eliminar producto
+      // Eliminar producto (botón visible en fila + botón en acciones)
       tr.querySelector(".btn-delete-prod").addEventListener("click", () => deleteProduct(item.id, item.nombre));
+      const inlineDelBtn = tr.querySelector(".btn-delete-prod-inline");
+      if (inlineDelBtn) {
+        inlineDelBtn.addEventListener("click", () => deleteProduct(item.id, item.nombre));
+      }
 
       DOM.inventoryTableBody.appendChild(tr);
     });
@@ -4234,6 +4407,9 @@ document.addEventListener("DOMContentLoaded", () => {
             <button class="btn btn-whatsapp btn-xs btn-wa-contact-cust" data-id="${order.id}" title="Abrir chat de WhatsApp con el cliente">
               📲
             </button>
+            <button class="btn btn-outline-danger btn-xs btn-delete-web-order" data-id="${order.id}" title="Eliminar pedido web" style="border-color:#ef4444;color:#ef4444;background:rgba(239,68,68,0.08);">
+              🗑️
+            </button>
           </div>
         </td>
       `;
@@ -4253,6 +4429,7 @@ document.addEventListener("DOMContentLoaded", () => {
         const waUrl = `https://wa.me/${cleanPhone}?text=¡Hola%20${encodeURIComponent(order.nombre_cliente)}!%20Te%20escribimos%20de%20KipuStock%20respecto%20a%20tu%20pedido%20web%20*${order.codigo_pedido}*.`;
         window.open(waUrl, "_blank");
       });
+      tr.querySelector(".btn-delete-web-order").addEventListener("click", () => deleteWebOrder(order.id, order.codigo_pedido));
 
       DOM.webOrdersTableBody.appendChild(tr);
     });
@@ -4296,6 +4473,21 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   // Rechazar Pedido
+  async function deleteWebOrder(orderId, orderCode) {
+    if (!confirm(`¿Seguro que deseas eliminar permanentemente el pedido ${orderCode}?`)) return;
+    try {
+      const res = await fetch(`/api/store/orders/${orderId}`, { method: "DELETE" });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.detail || "No se pudo eliminar el pedido");
+      }
+      showToast(`🗑️ Pedido ${orderCode} eliminado.`, "success");
+      await loadWebOrders();
+    } catch (err) {
+      showToast(`Error: ${err.message}`, "error");
+    }
+  }
+
   async function rejectWebOrder(orderId, orderCode) {
     if (!confirm(`¿Deseas rechazar el pedido ${orderCode}?`)) return;
 

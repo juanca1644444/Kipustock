@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/static/tienda.css?v=1.1">
+  <link rel="stylesheet" href="/static/tienda.css?v=1.4">
 </head>
 <body>
 
@@ -39,6 +39,18 @@
       </div>
 
       <div class="header-right">
+        <!-- ENLACE A FACEBOOK KIPUSTOCK -->
+        <a href="https://www.facebook.com/profile.php?id=61596778756883" target="_blank" rel="noopener noreferrer" class="btn-fb-page" id="btnHeaderFacebook" title="Visitar nuestra página oficial en Facebook">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/></svg>
+          <span id="headerFbLabel">KIPUSTOCK</span>
+        </a>
+
+        <!-- BOTÓN PUBLICAR / VENDER AUTO -->
+        <button type="button" class="btn-sell-vehicle" id="btnOpenSellVehicle">
+          <span>🚗</span>
+          <span>+ Vender mi Auto</span>
+        </button>
+
         <!-- SELECTOR DE MONEDA -->
         <div class="currency-toggle">
           <button type="button" class="curr-btn active" data-curr="PEN">PEN (S/)</button>
@@ -59,29 +71,17 @@
     </div>
   </header>
 
-  <!-- BANNER COMERCIAL & CONFIANZA -->
-  <section class="store-banner">
-    <div class="banner-inner">
-      <h2 class="banner-welcome" id="bannerWelcome">KipuStock Store</h2>
-      <p class="banner-sub" id="bannerDesc">Productos exclusivos con entrega inmediata, garantía oficial y pago seguro.</p>
-
-      <div class="trust-badges-row">
-        <div class="trust-badge">
-          <span>🚚</span>
-          <span>Despacho Rápido a Domicilio</span>
-        </div>
-        <div class="trust-badge">
-          <span>⚡</span>
-          <span>Stock 100% Verificado en Mano</span>
-        </div>
-        <div class="trust-badge">
-          <span>💳</span>
-          <span>Paga con Yape, Plin o WhatsApp</span>
-        </div>
-        <div class="trust-badge">
-          <span>🔒</span>
-          <span>Atención Directa y Personalizada</span>
-        </div>
+  <!-- FRANJA COMPACTA DE CONFIANZA (VISUAL-FIRST) -->
+  <section class="store-banner store-banner-compact">
+    <div class="banner-inner banner-inner-compact">
+      <div class="banner-compact-left">
+        <span class="banner-welcome" id="bannerWelcome">KipuStock</span>
+        <span class="banner-sub" id="bannerDesc">Compra y venta directa con garantía</span>
+      </div>
+      <div class="trust-badges-row trust-badges-compact">
+        <span class="trust-badge">🚚 Envío Rápido</span>
+        <span class="trust-badge">⚡ Stock Real</span>
+        <span class="trust-badge">💳 Yape / Plin / WhatsApp</span>
       </div>
     </div>
   </section>
@@ -100,8 +100,74 @@
       <span style="background: rgba(16, 185, 129, 0.2); color: #34d399; font-weight: 700; font-size: 0.82rem; padding: 6px 14px; border-radius: 20px; border: 1px solid rgba(16, 185, 129, 0.4); white-space: nowrap;">⚡ OFERTA ACTIVA</span>
     </div>
 
+    <!-- BARRA DE CATEGORÍAS MARKETPLACE -->
+    <section class="mkt-categories-bar" id="mktCategoriesBar" aria-label="Categorías de KipuStock Marketplace">
+      <!-- Poblado dinámicamente desde /api/marketplace/categories -->
+    </section>
+
+    <!-- PANEL DE FILTROS AVANZADOS PARA AUTOS (Estilo Facebook Marketplace) -->
+    <section class="vehicle-filters-panel" id="vehicleFiltersPanel" style="display: none;">
+      <div class="vf-top-row">
+        <div>
+          <h3 class="vf-title">🚗 Compra y Venta de Autos</h3>
+          <p class="vf-sub">Filtra por carrocería, marca, año, precio, transmisión o ciudad.</p>
+        </div>
+        <div class="vf-top-actions">
+          <button type="button" class="btn-vf-reset" id="btnResetVehicleFilters">Limpiar filtros</button>
+          <button type="button" class="btn-sell-vehicle-sm" id="btnBannerSellVehicle">+ Publicar mi Auto</button>
+        </div>
+      </div>
+
+      <!-- Subcategorías de carrocería -->
+      <div class="vf-subcats" id="vfSubcatsRow"></div>
+
+      <!-- Filtros combinables -->
+      <div class="vf-grid">
+        <div class="vf-field">
+          <label for="vfMarca">Marca</label>
+          <select id="vfMarca"><option value="">Todas las marcas</option></select>
+        </div>
+        <div class="vf-field">
+          <label for="vfAnioMin">Año mín.</label>
+          <input type="number" id="vfAnioMin" placeholder="Ej. 2015" min="1960" max="2030">
+        </div>
+        <div class="vf-field">
+          <label for="vfAnioMax">Año máx.</label>
+          <input type="number" id="vfAnioMax" placeholder="Ej. 2026" min="1960" max="2030">
+        </div>
+        <div class="vf-field">
+          <label for="vfPrecioMin">Precio mín.</label>
+          <input type="number" id="vfPrecioMin" placeholder="Mín." min="0">
+        </div>
+        <div class="vf-field">
+          <label for="vfPrecioMax">Precio máx.</label>
+          <input type="number" id="vfPrecioMax" placeholder="Máx." min="0">
+        </div>
+        <div class="vf-field">
+          <label for="vfTransmision">Transmisión</label>
+          <select id="vfTransmision"><option value="">Todas</option></select>
+        </div>
+        <div class="vf-field">
+          <label for="vfCombustible">Combustible</label>
+          <select id="vfCombustible"><option value="">Todos</option></select>
+        </div>
+        <div class="vf-field">
+          <label for="vfUbicacion">Ciudad / Distrito</label>
+          <input type="text" id="vfUbicacion" placeholder="Ej. Lima, Arequipa...">
+        </div>
+        <div class="vf-field">
+          <label for="vfSort">Ordenar por</label>
+          <select id="vfSort">
+            <option value="recientes">Más recientes</option>
+            <option value="precio_asc">Menor precio</option>
+            <option value="precio_desc">Mayor precio</option>
+          </select>
+        </div>
+      </div>
+    </section>
+
     <!-- FILTROS Y ESTADO -->
-    <div class="filter-bar">
+    <div class="filter-bar" id="generalFilterBar">
       <div class="state-chips">
         <button type="button" class="chip-btn active" data-estado="all">Todos</button>
         <button type="button" class="chip-btn" data-estado="Nuevo">Nuevo</button>
@@ -282,6 +348,176 @@
     </div>
   </div>
 
+  <!-- MODAL DETALLE DE VEHÍCULO / ANUNCIO (Estilo Facebook Marketplace) -->
+  <div class="mkt-modal-overlay" id="vehicleDetailModal" style="display: none;">
+    <div class="mkt-modal-card mkt-detail-card">
+      <button type="button" class="mkt-modal-close" id="btnCloseVehicleDetail" title="Cerrar">&times;</button>
+      <div class="mkt-detail-grid">
+        <div class="mkt-gallery-col">
+          <div class="mkt-main-photo-wrap">
+            <img id="vdMainPhoto" src="" alt="Foto del vehículo">
+            <button type="button" class="mkt-gallery-nav prev" id="vdPrevPhoto" title="Anterior">‹</button>
+            <button type="button" class="mkt-gallery-nav next" id="vdNextPhoto" title="Siguiente">›</button>
+            <span class="mkt-photo-counter" id="vdPhotoCounter">1 / 1</span>
+          </div>
+          <div class="mkt-thumbs-row" id="vdThumbsRow"></div>
+        </div>
+        <div class="mkt-info-col">
+          <div class="vd-badges" id="vdBadges"></div>
+          <h2 class="vd-title" id="vdTitle">Vehículo</h2>
+          <div class="vd-price-block" id="vdPriceBlock"></div>
+          <div class="vd-meta-loc" id="vdMetaLoc"></div>
+
+          <div class="vd-action-buttons">
+            <a href="#" target="_blank" rel="noopener noreferrer" class="btn-vd-wa" id="vdBtnWa">📲 Contactar por WhatsApp</a>
+            <a href="#" target="_blank" rel="noopener noreferrer" class="btn-vd-fb" id="vdBtnFb">💬 Mensaje en Facebook KIPUSTOCK</a>
+          </div>
+          <div class="vd-secondary-actions">
+            <button type="button" class="btn-vd-sec" id="vdBtnSave">♡ Guardar</button>
+            <button type="button" class="btn-vd-sec" id="vdBtnShare">🔗 Copiar enlace para Facebook</button>
+          </div>
+
+          <h4 class="vd-section-title">Ficha Técnica del Vehículo</h4>
+          <div class="vd-specs-grid" id="vdSpecsGrid"></div>
+
+          <h4 class="vd-section-title">Descripción del Vendedor</h4>
+          <p class="vd-description" id="vdDescription"></p>
+          <div class="vd-seller-box" id="vdSellerBox"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL PUBLICAR / VENDER MI AUTO (Con moderación previa en KipuStock) -->
+  <div class="mkt-modal-overlay" id="sellVehicleModal" style="display: none;">
+    <div class="mkt-modal-card mkt-sell-card">
+      <div class="mkt-sell-header">
+        <div>
+          <h3>🚗 Publica tu Auto en KipuStock</h3>
+          <p>Tu anuncio pasará por revisión rápida del equipo KipuStock y se publicará aquí y en nuestra página de Facebook <strong>KIPUSTOCK</strong>.</p>
+        </div>
+        <button type="button" class="mkt-modal-close" id="btnCloseSellVehicle" title="Cerrar">&times;</button>
+      </div>
+
+      <form id="formSellVehicle" class="mkt-sell-form">
+        <div class="sell-section-label">1. Fotos del Vehículo (hasta 15 fotos)</div>
+        <div class="sell-upload-box" id="sellUploadDropzone">
+          <input type="file" id="sellVehiclePhotosInput" accept="image/*" multiple style="display:none;">
+          <div class="sell-dropzone-trigger" id="sellDropzoneTrigger">
+            <div style="font-size: 1.8rem; margin-bottom: 4px;">📸</div>
+            <button type="button" class="btn-pick-photos" id="btnPickSellPhotos">+ Seleccionar Fotos (hasta 15)</button>
+            <div class="sell-upload-hint" id="sellUploadHint">Haz clic o arrastra aquí hasta 15 fotos de tu auto (exterior, interior, tablero, motor). Puedes agregar en varios grupos.</div>
+          </div>
+          <div id="sellUploadError" style="display:none;color:#f87171;font-size:0.8rem;margin-top:6px;"></div>
+          <div class="sell-photos-preview" id="sellPhotosPreview"></div>
+        </div>
+
+        <div class="sell-section-label">2. Datos Principales del Vehículo</div>
+        <div class="sell-form-grid">
+          <div class="vf-field">
+            <label>Marca *</label>
+            <select id="svMarca" required></select>
+          </div>
+          <div class="vf-field">
+            <label>Modelo *</label>
+            <input type="text" id="svModelo" placeholder="Ej. Corolla, RAV4, Tucson" required>
+          </div>
+          <div class="vf-field">
+            <label>Año *</label>
+            <input type="number" id="svAnio" placeholder="Ej. 2021" min="1960" max="2030" required>
+          </div>
+          <div class="vf-field">
+            <label>Versión (opcional)</label>
+            <input type="text" id="svVersion" placeholder="Ej. 1.8 GLI Full, 4x4 Turbo">
+          </div>
+          <div class="vf-field">
+            <label>Tipo / Carrocería *</label>
+            <select id="svSubcategoria" required></select>
+          </div>
+          <div class="vf-field">
+            <label>Estado *</label>
+            <select id="svEstado" required></select>
+          </div>
+        </div>
+
+        <div class="sell-section-label">3. Precio y Ficha Técnica</div>
+        <div class="sell-form-grid">
+          <div class="vf-field">
+            <label>Moneda *</label>
+            <select id="svMoneda">
+              <option value="USD" selected>Dólares (US$)</option>
+              <option value="PEN">Soles (S/)</option>
+            </select>
+          </div>
+          <div class="vf-field">
+            <label>Precio de Venta *</label>
+            <input type="number" id="svPrecio" placeholder="Ej. 14500" min="1" step="0.01" required>
+          </div>
+          <div class="vf-field">
+            <label>Kilometraje (km) *</label>
+            <input type="number" id="svKm" placeholder="Ej. 45000" min="0" required>
+          </div>
+          <div class="vf-field">
+            <label>Transmisión *</label>
+            <select id="svTransmision" required></select>
+          </div>
+          <div class="vf-field">
+            <label>Combustible *</label>
+            <select id="svCombustible" required></select>
+          </div>
+          <div class="vf-field">
+            <label>Color</label>
+            <input type="text" id="svColor" placeholder="Ej. Blanco Perla, Plata">
+          </div>
+          <div class="vf-field">
+            <label>Motor</label>
+            <input type="text" id="svMotor" placeholder="Ej. 1.6L 4 cil.">
+          </div>
+          <div class="vf-field">
+            <label>Ciudad / Distrito *</label>
+            <input type="text" id="svUbicacion" placeholder="Ej. Lima - Surco" required>
+          </div>
+        </div>
+
+        <div class="sell-checks-row">
+          <label><input type="checkbox" id="svSoat" checked> ✅ SOAT vigente</label>
+          <label><input type="checkbox" id="svRevTec" checked> ✅ Revisión técnica al día</label>
+          <label><input type="checkbox" id="svUnicoDueno"> ⭐ Único dueño</label>
+          <label><input type="checkbox" id="svNegociable" checked> 🤝 Precio negociable</label>
+        </div>
+
+        <div class="vf-field" style="margin-top: 0.75rem;">
+          <label>Descripción detallada</label>
+          <textarea id="svDescripcion" rows="3" placeholder="Cuenta el estado del auto, mantenimientos, equipamiento, si aceptas permuta, etc."></textarea>
+        </div>
+
+        <div class="sell-section-label">4. Datos de Contacto del Vendedor</div>
+        <div class="sell-form-grid">
+          <div class="vf-field">
+            <label>Tu Nombre *</label>
+            <input type="text" id="svVendedorNombre" placeholder="Ej. Carlos Mendoza" required>
+          </div>
+          <div class="vf-field">
+            <label>WhatsApp / Celular *</label>
+            <input type="tel" id="svVendedorTel" placeholder="Ej. 999888777" required>
+          </div>
+          <div class="vf-field">
+            <label>Tipo de Vendedor</label>
+            <select id="svVendedorTipo">
+              <option value="Particular">Particular</option>
+              <option value="Concesionario">Concesionario / Automotora</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="sell-submit-row">
+          <button type="button" class="btn-vf-reset" id="btnCancelSellVehicle">Cancelar</button>
+          <button type="submit" class="btn-sell-submit" id="btnSubmitSellVehicle">🚀 Enviar Auto a Revisión</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- TOAST FLOTANTE DE NOTIFICACIÓN DE PRODUCTO AGREGADO -->
   <div class="store-toast-container" id="storeToastContainer">
     <div class="store-toast" id="storeToast">
@@ -297,6 +533,7 @@
     </div>
   </div>
 
-  <script src="/static/tienda.js?v=1.3"></script>
+  <script src="/static/tienda.js?v=1.5"></script>
+  <script src="/static/marketplace.js?v=1.3"></script>
 </body>
 </html>

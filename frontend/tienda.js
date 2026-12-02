@@ -248,7 +248,20 @@ document.addEventListener("DOMContentLoaded", () => {
     DOM.productsGrid.innerHTML = "";
 
     const q = state.searchQuery.toLowerCase().trim();
+    if (window.KipuMarketplace && window.KipuMarketplace.shouldHandleRender && window.KipuMarketplace.shouldHandleRender()) {
+      window.KipuMarketplace.renderActiveCategory(state.products, state.currency, q);
+      return;
+    }
+
+    const activeCat = (window.KipuMarketplace && window.KipuMarketplace.getActiveCategory)
+      ? window.KipuMarketplace.getActiveCategory()
+      : "all";
+
     const filtered = state.products.filter(p => {
+      const prodCat = (p.categoria || "General").toLowerCase();
+      if (activeCat && activeCat !== "all" && prodCat !== activeCat.toLowerCase()) {
+        return false;
+      }
       const estadoLower = (p.estado || "").toLowerCase();
       const isOnDemand = estadoLower.includes("pedido") || estadoLower.includes("encargo") || p.es_bajo_pedido;
 
@@ -259,7 +272,7 @@ document.addEventListener("DOMContentLoaded", () => {
         matchFilter = estadoLower === state.activeFilter.toLowerCase();
       }
 
-      const matchSearch = !q || p.nombre.toLowerCase().includes(q) || (p.modelo && p.modelo.toLowerCase().includes(q)) || (p.sku && p.sku.toLowerCase().includes(q));
+      const matchSearch = !q || p.nombre.toLowerCase().includes(q) || (p.modelo && p.modelo.toLowerCase().includes(q)) || (p.sku && p.sku.toLowerCase().includes(q)) || (p.ubicacion && p.ubicacion.toLowerCase().includes(q));
       return matchFilter && matchSearch;
     });
 
@@ -279,6 +292,10 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     filtered.forEach(p => {
+      if ((p.categoria || "").toLowerCase() === "vehículos" && window.KipuMarketplace && window.KipuMarketplace.buildVehicleCard) {
+        DOM.productsGrid.appendChild(window.KipuMarketplace.buildVehicleCard(p, state.currency));
+        return;
+      }
       const card = document.createElement("article");
       card.className = "product-card";
 
@@ -299,11 +316,11 @@ document.addEventListener("DOMContentLoaded", () => {
         badgeCls = "badge-liquidacion";
       }
 
-      const stockTag = isOnDemand 
-        ? `<span class="stock-tag-card" style="color: #38bdf8; border-color: rgba(56, 189, 248, 0.4); background: rgba(56, 189, 248, 0.1);">🚚 Contraentrega (24-48h)</span>`
-        : (p.stock <= 3 
-            ? `<span class="stock-tag-card" style="color: #f59e0b; border-color: rgba(245, 158, 11, 0.4);">⚡ Últimas ${p.stock} unid.</span>`
-            : `<span class="stock-tag-card">Stock: ${p.stock} unid.</span>`);
+      const stockTag = isOnDemand
+        ? ""
+        : (p.stock <= 3
+            ? `<span class="stock-tag-card" style="color: #f59e0b; border-color: rgba(245, 158, 11, 0.4);">⚡ Quedan ${p.stock}</span>`
+            : "");
 
       const imgSrc = p.foto_url ? p.foto_url : NEUTRAL_PLACEHOLDER;
       const priceText = formatMoney(p.precio_venta);
@@ -324,15 +341,14 @@ document.addEventListener("DOMContentLoaded", () => {
 
       const priceRowHtml = (p.tiene_oferta && p.precio_original)
         ? `
-          <div class="product-price-row" style="flex-wrap: wrap; gap: 4px; align-items: baseline;">
-            <span class="price-old" style="text-decoration: line-through; color: #94a3b8; font-size: 0.82rem; margin-right: 6px;">Antes: ${originalPriceText}</span>
-            <span class="price-num" style="color: #10b981; font-weight: 800; font-size: 1.15rem;">🔥 OFERTA: ${priceText}</span>
+          <div class="product-price-row" style="flex-wrap: wrap; gap: 6px; align-items: baseline;">
+            <span class="price-num" style="color: #10b981; font-weight: 800; font-size: 1.08rem;">${priceText}</span>
+            <span class="price-old" style="text-decoration: line-through; color: #94a3b8; font-size: 0.76rem;">${originalPriceText}</span>
           </div>
         `
         : `
           <div class="product-price-row">
-            <span class="price-lbl">${isOnDemand ? 'Precio por encargo:' : 'Precio contado:'}</span>
-            <span class="price-num">${priceText}</span>
+            <span class="price-num" style="font-size: 1.08rem;">${priceText}</span>
           </div>
         `;
 
@@ -343,18 +359,16 @@ document.addEventListener("DOMContentLoaded", () => {
           <img class="product-img" src="${imgSrc}" alt="${p.nombre}" loading="lazy" onerror="this.onerror=null; this.src='${NEUTRAL_PLACEHOLDER}'" />
         </div>
         <div class="product-info-box">
-          <h3 class="product-title" title="${p.nombre}">${p.nombre}</h3>
-          <p class="product-sub">${skuDisplay}</p>
-          
           ${priceRowHtml}
+          <h3 class="product-title" title="${p.nombre}">${p.nombre}</h3>
 
           <div class="product-actions-row">
             <button class="btn-add-cart" data-id="${p.id}">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="8" cy="21" r="1"></circle><circle cx="19" cy="21" r="1"></circle><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"></path></svg>
-              <span>${isOnDemand ? 'Pedir Contraentrega' : (p.tiene_oferta ? '¡Aprovechar Oferta!' : 'Agregar al Carrito')}</span>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="8" cy="21" r="1"></circle><circle cx="19" cy="21" r="1"></circle><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"></path></svg>
+              <span>${isOnDemand ? 'Pedir' : 'Agregar'}</span>
             </button>
             <a href="${waUrl}" target="_blank" rel="noopener noreferrer" class="btn-quick-wa" title="Consultar por WhatsApp">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946.003-6.556 5.338-11.891 11.893-11.891 3.181.001 6.167 1.24 8.413 3.488 2.245 2.248 3.481 5.236 3.48 8.414-.003 6.557-5.338 11.892-11.893 11.892-1.99-.001-3.951-.5-5.688-1.448l-6.305 1.654zm6.597-3.807c1.676.995 3.276 1.591 5.392 1.592 5.448 0 9.886-4.434 9.889-9.885.002-5.462-4.415-9.89-9.881-9.892-5.452 0-9.887 4.434-9.889 9.884-.001 2.225.651 3.891 1.746 5.634l-.999 3.648 3.742-.981zm11.387-5.464c-.074-.124-.272-.198-.57-.347-.297-.149-1.758-.868-2.031-.967-.272-.099-.47-.149-.669.149-.198.297-.768.967-.941 1.165-.173.198-.347.223-.644.074-.297-.149-1.255-.462-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.297-.347.446-.521.151-.172.2-.296.3-.495.099-.198.05-.372-.025-.521-.075-.148-.669-1.611-.916-2.206-.242-.579-.487-.501-.669-.51l-.57-.01c-.198 0-.52.074-.792.372s-1.04 1.016-1.04 2.479 1.065 2.876 1.213 3.074c.149.198 2.095 3.2 5.076 4.487.709.306 1.263.489 1.694.626.712.226 1.36.194 1.872.118.571-.085 1.758-.719 2.006-1.413.248-.695.248-1.29.173-1.414z"/></svg>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946.003-6.556 5.338-11.891 11.893-11.891 3.181.001 6.167 1.24 8.413 3.488 2.245 2.248 3.481 5.236 3.48 8.414-.003 6.557-5.338 11.892-11.893 11.892-1.99-.001-3.951-.5-5.688-1.448l-6.305 1.654zm6.597-3.807c1.676.995 3.276 1.591 5.392 1.592 5.448 0 9.886-4.434 9.889-9.885.002-5.462-4.415-9.89-9.881-9.892-5.452 0-9.887 4.434-9.889 9.884-.001 2.225.651 3.891 1.746 5.634l-.999 3.648 3.742-.981z"/></svg>
             </a>
           </div>
         </div>
@@ -922,6 +936,21 @@ document.addEventListener("DOMContentLoaded", () => {
       });
     }
   }
+
+  window.KipuStore = {
+    getState: () => state,
+    rerender: () => renderProducts(),
+    showToast: (t, d) => showStoreToast(t, d),
+    reloadProducts: async () => {
+      try {
+        const res = await fetch("/api/store/products");
+        if (res.ok) {
+          state.products = await res.json();
+          renderProducts();
+        }
+      } catch (e) { console.warn(e); }
+    }
+  };
 
   init();
 });

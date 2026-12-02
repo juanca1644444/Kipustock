@@ -137,6 +137,17 @@
           Clientes & Cotizador PDF
           <span class="tab-counter highlight-blue" id="crmClientsCountBadge">0</span>
         </button>
+        <button class="nav-tab" data-tab="tab-marketplace">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M5 17h14"></path>
+            <path d="M6 17l1.5-5h9l1.5 5"></path>
+            <path d="M7.5 12 9 8h6l1.5 4"></path>
+            <circle cx="8" cy="17" r="1.5"></circle>
+            <circle cx="16" cy="17" r="1.5"></circle>
+          </svg>
+          Autos & Marketplace
+          <span class="tab-counter highlight" id="mktPendingBadge">0</span>
+        </button>
       </div>
     </nav>
   </header>
@@ -151,12 +162,12 @@
       <div class="search-panel-card">
         <div class="panel-header">
           <div>
-            <h2 class="panel-title">Rastreo de Oportunidades de Arbitraje</h2>
-            <p class="panel-subtitle">Encuentra brechas de precio entre portales mayoristas, minoristas y marketplaces.</p>
+            <h2 class="panel-title">🔍 Buscador con IA de Google (Respuestas en Vivo)</h2>
+            <p class="panel-subtitle">Consulta precios reales de mercado, autos, productos y enlaces verificados directo desde Google IA. Sube una foto o escribe tu consulta.</p>
           </div>
-          <div class="ai-status-badge" id="aiStatusBadge" title="Estado de la IA y Scraping en Vivo">
+          <div class="ai-status-badge" id="aiStatusBadge" title="Motor de búsqueda en vivo con Google IA">
             <span class="status-dot active"></span>
-            <span id="aiStatusBadgeText">Fase 2: Playwright + Gemini 3.8/2.5 Flash</span>
+            <span id="aiStatusBadgeText">Google IA · Búsqueda Web en Vivo</span>
           </div>
         </div>
 
@@ -189,12 +200,12 @@
           <div class="search-quick-chips-row" id="quickSuggestionsBar" style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 10px; margin-bottom: 4px;">
             <span style="font-size: 0.78rem; color: var(--text-muted); font-weight: 600;">💡 Sugerencias rápidas:</span>
             <div id="quickChipsContainer" style="display: inline-flex; gap: 6px; flex-wrap: wrap;">
-              <button type="button" class="btn-quick-chip" data-query="Taladro Percutor 20V">Taladro Percutor 20V</button>
-              <button type="button" class="btn-quick-chip" data-query="Audífonos Bluetooth ANC">Audífonos Bluetooth ANC</button>
-              <button type="button" class="btn-quick-chip" data-query="Smartwatch Deportivo">Smartwatch Deportivo</button>
-              <button type="button" class="btn-quick-chip" data-query="Zapatillas Urbanas">Zapatillas Urbanas</button>
-              <button type="button" class="btn-quick-chip" data-query="Silla Gamer">Silla Gamer</button>
-              <button type="button" class="btn-quick-chip" data-query="Aspiradora Inalámbrica">Aspiradora Inalámbrica</button>
+              <button type="button" class="btn-quick-chip" data-query="Toyota Yaris 2023 precio Perú">🚗 Toyota Yaris 2023 Perú</button>
+              <button type="button" class="btn-quick-chip" data-query="Hyundai Tucson 2022 precio Perú">🚙 Hyundai Tucson 2022</button>
+              <button type="button" class="btn-quick-chip" data-query="Taladro Percutor 20V precio Perú">Taladro Percutor 20V</button>
+              <button type="button" class="btn-quick-chip" data-query="Audífonos Bluetooth ANC precio Perú">Audífonos Bluetooth ANC</button>
+              <button type="button" class="btn-quick-chip" data-query="Smartwatch Deportivo precio Perú">Smartwatch Deportivo</button>
+              <button type="button" class="btn-quick-chip" data-query="iPhone 15 precio Perú">iPhone 15 Perú</button>
             </div>
           </div>
 
@@ -257,70 +268,28 @@
               </div>
             </div>
 
-            <!-- Filtros: Sitios Web y Márgenes -->
+            <!-- Panel Google IA + Filtros de Margen (sin selector manual de tiendas) -->
             <div class="filters-card">
-              <div class="filters-card-header">
-                <div class="filter-title-wrap">
-                  <h3 class="filter-group-title">Portales y Marketplaces Objetivo</h3>
-                  <span class="active-sites-badge" id="activeSitesBadge">3 activos</span>
-                </div>
-                <div class="filter-sites-actions">
-                  <button type="button" class="btn btn-primary btn-xs btn-add-custom-store-trigger" id="btnOpenCustomStoresModal" title="Registrar e incluir nuevas tiendas o proveedores web con su dirección y datos">
-                    <span>➕</span> Registrar Nueva Tienda / Proveedor
-                  </button>
-                  <span class="action-sep">•</span>
-                  <button type="button" class="btn-text-xs" id="btnSelectAllSites">Seleccionar todos</button>
-                  <span class="action-sep">•</span>
-                  <button type="button" class="btn-text-xs" id="btnClearAllSites">Limpiar</button>
+              <div style="display:flex;align-items:flex-start;gap:12px;padding:0.75rem 0.9rem;border-radius:12px;background:linear-gradient(135deg,rgba(37,99,235,0.16),rgba(16,185,129,0.1));border:1px solid rgba(56,189,248,0.3);margin-bottom:0.9rem;">
+                <span style="font-size:1.6rem;line-height:1;">✨</span>
+                <div>
+                  <h3 class="filter-group-title" style="margin:0 0 4px;">Búsqueda Inteligente con Google IA</h3>
+                  <p style="margin:0;font-size:0.8rem;color:var(--text-muted);line-height:1.45;">
+                    Ya no necesitas elegir tiendas manuales: <strong>Google IA</strong> busca en vivo en toda la web (Perú y global), te entrega el resumen de precios de mercado y enlaces reales para comprar o cotizar.
+                  </p>
                 </div>
               </div>
 
-              <!-- Selector y Lista de Portales para los Filtros -->
-              <div class="sites-manager-box">
-                <div class="add-site-row">
-                  <div class="custom-site-select-wrap">
-                    <select id="selectStoreToAdd" class="store-picker-select">
-                      <option value="" disabled selected>+ Agregar tienda a la búsqueda...</option>
-                      <option value="__NEW_STORE__" style="color: #0284c7; font-weight: 700; background: #e0f2fe;">➕ + Registrar Nueva Tienda / Proveedor...</option>
-                      <optgroup label="⭐ Mis Tiendas y Proveedores Web" id="optgroupCustomStores">
-                        <!-- Se pueblan dinámicamente desde SQLite -->
-                      </optgroup>
-                      <optgroup label="Tiendas Retail en Vivo (Perú)">
-                        <option value="Falabella">🛒 Falabella Perú (Catálogo en vivo)</option>
-                        <option value="Ripley">🛍️ Ripley Perú (Catálogo en vivo)</option>
-                        <option value="Sodimac">🔨 Sodimac Perú (Hogar y herramientas)</option>
-                        <option value="PlazaVea">🛒 PlazaVea Perú (Supermercado y electro)</option>
-                        <option value="Promart">🛠️ Promart Perú (Homecenter Perú)</option>
-                      </optgroup>
-                      <optgroup label="Marketplaces y Arbitraje P2P">
-                        <option value="Facebook Marketplace">👥 Facebook Marketplace (Lima / Arbitraje P2P)</option>
-                        <option value="Mercado Libre">📦 Mercado Libre Perú (Marketplace nacional)</option>
-                      </optgroup>
-                      <optgroup label="Mayoristas e Importación Directa">
-                        <option value="Temu">🧡 Temu (Importación y ofertas)</option>
-                        <option value="AliExpress">🌐 AliExpress (Mayorista internacional)</option>
-                      </optgroup>
-                      <optgroup label="Pasajes Aéreos y Vuelos">
-                        <option value="KAYAK">✈️ KAYAK (Vuelos, Pasajes y Aerolíneas)</option>
-                      </optgroup>
-                      <optgroup label="Búsqueda Web Abierta">
-                        <option value="Web / Google Shopping">🔍 Web / Google Shopping (Búsqueda abierta)</option>
-                      </optgroup>
-                    </select>
-                  </div>
-                  <button type="button" class="btn btn-secondary btn-sm" id="btnAddSelectedStore">
-                    + Agregar
-                  </button>
-                  <button type="button" class="btn btn-primary btn-sm btn-add-custom-store-trigger" id="btnOpenCustomStoresModalDirect" title="Registrar e incluir una nueva tienda o proveedor con su web y datos">
-                    <span>➕</span> Nueva Tienda
-                  </button>
-                </div>
-
-                <!-- Lista de etiquetas activas seleccionadas con botón para remover -->
-                <div class="active-sites-tags-container" id="activeSitesContainer">
-                  <!-- Se renderizan dinámicamente -->
-                </div>
-                <!-- Inputs ocultos para mantener compatibilidad en el formulario -->
+              <!-- Controles heredados ocultos para compatibilidad interna -->
+              <div style="display:none;" aria-hidden="true">
+                <span id="activeSitesBadge">Google IA</span>
+                <button type="button" id="btnOpenCustomStoresModal"></button>
+                <button type="button" id="btnSelectAllSites"></button>
+                <button type="button" id="btnClearAllSites"></button>
+                <select id="selectStoreToAdd"><optgroup id="optgroupCustomStores"></optgroup></select>
+                <button type="button" id="btnAddSelectedStore"></button>
+                <button type="button" id="btnOpenCustomStoresModalDirect"></button>
+                <div id="activeSitesContainer"></div>
                 <div id="hiddenSiteInputs"></div>
               </div>
 
@@ -341,6 +310,19 @@
             </div>
           </div>
         </form>
+
+        <!-- BARRA RÁPIDA: IMPORTAR ARTÍCULO DESDE CUALQUIER ENLACE (URL) DE GOOGLE -->
+        <div id="urlImportBar" style="margin-top:1rem;padding:0.9rem 1rem;border-radius:12px;background:rgba(15,23,42,0.65);border:1px solid rgba(16,185,129,0.35);">
+          <div style="display:flex;align-items:center;gap:8px;margin-bottom:0.5rem;">
+            <span style="font-size:1.1rem;">🔗</span>
+            <strong style="font-size:0.86rem;color:#6ee7b7;">¿Encontraste un artículo en Google (fuera de KipuStock)? Pégalo aquí para traerlo a tu Stock o Bajo Pedido:</strong>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <input type="url" id="importExternalUrlInput" class="form-control" placeholder="Pega aquí el enlace https://... de cualquier tienda o publicación encontrada en Google" style="flex:1;min-width:240px;">
+            <button type="button" class="btn btn-success btn-sm" id="btnFetchExternalUrl" style="white-space:nowrap;font-weight:700;">🔍 Extraer Producto</button>
+          </div>
+          <div id="urlImportPreviewBox" class="hidden" style="margin-top:0.85rem;padding:0.85rem;border-radius:10px;background:rgba(30,41,59,0.85);border:1px solid rgba(56,189,248,0.35);"></div>
+        </div>
 
         <!-- ALERTA VISUAL AUTOMÁTICA DE COINCIDENCIA CON INVENTARIO PROPIO -->
         <div id="inventoryMatchAlert" class="inventory-match-banner hidden">
@@ -442,15 +424,36 @@
           </div>
         </div>
 
-        <!-- INDICADOR DE CARGA: PLAYWRIGHT & GEMINI -->
+        <!-- INDICADOR DE CARGA: GOOGLE IA -->
         <div id="searchLoadingIndicator" class="search-loading-container hidden">
           <div class="loading-spinner-wrap">
             <div class="spinner-ring"></div>
             <span class="spinner-gemini-icon">✨</span>
           </div>
           <div class="loading-text-wrap">
-            <h4 class="loading-main-title" id="loadingMainTitle">Rastreando tiendas y analizando márgenes con Gemini...</h4>
-            <p class="loading-sub-title" id="loadingSubTitle">Conectando con Mercado Libre, Falabella, Ripley, Sodimac y AliExpress en tiempo real</p>
+            <h4 class="loading-main-title" id="loadingMainTitle">Buscando con la IA de Google en vivo...</h4>
+            <p class="loading-sub-title" id="loadingSubTitle">Analizando precios reales del mercado en Perú y recopilando fuentes verificadas</p>
+          </div>
+        </div>
+
+        <!-- TARJETA DE RESPUESTA DIRECTA DE GOOGLE IA -->
+        <div id="googleAiAnswerCard" class="hidden" style="margin-bottom:1.25rem;padding:1.25rem 1.4rem;border-radius:16px;background:linear-gradient(145deg,rgba(15,23,42,0.95),rgba(30,41,59,0.92));border:1px solid rgba(56,189,248,0.38);box-shadow:0 12px 32px rgba(2,6,23,0.35);">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:0.85rem;">
+            <div style="display:flex;align-items:center;gap:8px;">
+              <span style="font-size:1.35rem;">✨</span>
+              <div>
+                <h4 style="margin:0;font-size:1.05rem;color:#f8fafc;">Respuesta de Google IA</h4>
+                <span id="googleAiMetaLine" style="font-size:0.76rem;color:#38bdf8;">Búsqueda web en vivo</span>
+              </div>
+            </div>
+            <a id="googleAiOpenGoogleBtn" href="https://www.google.com" target="_blank" rel="noopener noreferrer" class="btn btn-secondary btn-sm" style="text-decoration:none;">🔎 Ver en Google ↗</a>
+          </div>
+          <div id="googleAiPriceSummaryRow" style="display:flex;flex-wrap:wrap;gap:0.6rem;margin-bottom:0.65rem;"></div>
+          <div id="googleAiPriceLinksDrawer" class="hidden" style="margin-bottom:0.95rem;padding:0.85rem 1rem;border-radius:12px;background:rgba(2,6,23,0.68);border:1px solid rgba(56,189,248,0.35);"></div>
+          <div id="googleAiAnswerBody" style="font-size:0.9rem;line-height:1.65;color:#e2e8f0;white-space:pre-wrap;overflow-wrap:break-word;"></div>
+          <div id="googleAiSourcesWrap" style="margin-top:1rem;padding-top:0.85rem;border-top:1px solid rgba(148,163,184,0.2);display:none;">
+            <div style="font-size:0.76rem;font-weight:700;color:#94a3b8;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:0.5rem;">🌐 Fuentes verificadas de Google Search</div>
+            <div id="googleAiSourcesList" style="display:flex;flex-wrap:wrap;gap:0.45rem;"></div>
           </div>
         </div>
 
@@ -1913,6 +1916,214 @@
       </div>
     </section>
 
+    <!-- ============================================================== -->
+    <!-- SECCIÓN H: AUTOS, MARKETPLACE POR CATEGORÍAS Y FACEBOOK KIPUSTOCK -->
+    <!-- ============================================================== -->
+    <section id="tab-marketplace" class="tab-content">
+      <div class="section-header" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:1rem;margin-bottom:1.25rem;">
+        <div>
+          <h2 style="margin:0;font-size:1.35rem;">🚗 Autos, Categorías & Conexión Facebook KIPUSTOCK</h2>
+          <p style="margin:4px 0 0;color:var(--text-muted);font-size:0.88rem;">
+            Aprueba vehículos enviados por usuarios, publica tus propios autos y copia el post listo para tu página de Facebook <strong>KIPUSTOCK</strong>.
+          </p>
+        </div>
+        <div style="display:flex;gap:0.6rem;flex-wrap:wrap;">
+          <a href="/tienda?categoria=Veh%C3%ADculos" target="_blank" class="btn btn-secondary" style="text-decoration:none;">🌐 Ver Categoría Autos en Tienda ↗</a>
+          <button type="button" class="btn btn-primary" id="btnRefreshMktAdmin">🔄 Actualizar</button>
+        </div>
+      </div>
+
+      <!-- TARJETA CONEXIÓN FACEBOOK KIPUSTOCK -->
+      <div class="card" style="margin-bottom:1.25rem;padding:1.1rem 1.25rem;border:1px solid rgba(24,119,242,0.4);">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.75rem;margin-bottom:0.85rem;">
+          <div style="display:flex;align-items:center;gap:10px;">
+            <span style="display:inline-flex;width:36px;height:36px;border-radius:10px;background:#1877f2;color:#fff;align-items:center;justify-content:center;font-weight:800;font-size:1.15rem;">f</span>
+            <div>
+              <h3 style="margin:0;font-size:1rem;">Página Oficial de Facebook Conectada</h3>
+              <p style="margin:2px 0 0;font-size:0.8rem;color:var(--text-muted);">Los botones de la tienda y los enlaces Open Graph apuntarán a esta página.</p>
+            </div>
+          </div>
+          <a href="https://www.facebook.com/profile.php?id=61596778756883" target="_blank" id="adminFbOpenLink" class="btn btn-secondary" style="text-decoration:none;background:#1877f2;color:#fff;border:none;">Abrir Página KIPUSTOCK ↗</a>
+        </div>
+        <form id="formFbPageConfig" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:0.75rem;align-items:end;">
+          <div class="form-group" style="margin:0;">
+            <label style="font-size:0.78rem;">Nombre de la Página</label>
+            <input type="text" id="cfgFbPageName" class="form-control" placeholder="KIPUSTOCK">
+          </div>
+          <div class="form-group" style="margin:0;">
+            <label style="font-size:0.78rem;">URL de la Página de Facebook</label>
+            <input type="url" id="cfgFbPageUrl" class="form-control" placeholder="https://www.facebook.com/profile.php?id=61596778756883">
+          </div>
+          <div class="form-group" style="margin:0;">
+            <label style="font-size:0.78rem;">URL de Messenger (m.me/...)</label>
+            <input type="url" id="cfgFbMessengerUrl" class="form-control" placeholder="https://m.me/61596778756883">
+          </div>
+          <div class="form-group" style="margin:0;">
+            <label style="font-size:0.78rem;">Facebook Page ID</label>
+            <input type="text" id="cfgFbPageId" class="form-control" placeholder="61596778756883">
+          </div>
+          <div class="form-group" style="margin:0;grid-column:span 2;">
+            <label style="font-size:0.78rem;display:flex;justify-content:space-between;align-items:center;">
+              <span>Page Access Token (Meta Graph API)</span>
+              <span id="fbTokenStatusBadge" style="font-size:0.72rem;color:#f59e0b;">⚠️ Sin token</span>
+            </label>
+            <input type="password" id="cfgFbPageToken" class="form-control" placeholder="Pega aquí tu Page Access Token de Meta (se guarda cifrado/oculto)">
+          </div>
+          <div style="grid-column:1 / -1;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:0.75rem;padding-top:4px;">
+            <label style="display:flex;align-items:center;gap:8px;font-size:0.84rem;color:#e2e8f0;cursor:pointer;margin:0;">
+              <input type="checkbox" id="cfgFbAutoPublish">
+              <span>⚡ <strong>Publicar automáticamente en Facebook KIPUSTOCK</strong> al aprobar o crear un auto</span>
+            </label>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button type="button" class="btn btn-secondary" id="btnTestFbConnection">🔌 Probar Conexión</button>
+              <button type="submit" class="btn btn-success">💾 Guardar Conexión Facebook</button>
+            </div>
+          </div>
+        </form>
+        <div id="fbTestResultBox" style="display:none;margin-top:0.65rem;padding:0.6rem 0.85rem;border-radius:8px;font-size:0.82rem;"></div>
+        <details style="margin-top:0.75rem;font-size:0.8rem;color:#94a3b8;">
+          <summary style="cursor:pointer;color:#38bdf8;font-weight:600;">📘 ¿Cómo obtener tu Page Access Token gratis en Meta Developers (2 min)?</summary>
+          <ol style="margin:0.5rem 0 0 1.2rem;line-height:1.55;">
+            <li>Entra a <a href="https://developers.facebook.com/tools/explorer/" target="_blank" style="color:#60a5fa;">Meta Graph API Explorer</a> con la cuenta de Facebook administradora de <strong>KIPUSTOCK</strong>.</li>
+            <li>Si aún no tienes una App, crea una gratuita tipo <em>Negocios (Business)</em> en <a href="https://developers.facebook.com/apps/" target="_blank" style="color:#60a5fa;">developers.facebook.com/apps</a>.</li>
+            <li>En Graph API Explorer, agrega los permisos <code>pages_manage_posts</code> y <code>pages_read_engagement</code>, haz clic en <strong>Generate Access Token</strong> y en el desplegable <strong>User or Page</strong> elige tu página <strong>KIPUSTOCK</strong>.</li>
+            <li>Copia ese token, pégalo arriba en <strong>Page Access Token</strong>, guarda y haz clic en <strong>🔌 Probar Conexión</strong>.</li>
+          </ol>
+        </details>
+      </div>
+
+      <div style="display:grid;grid-template-columns:1.35fr 1fr;gap:1.25rem;align-items:start;">
+        <!-- COLUMNA IZQUIERDA: BANDEJA DE MODERACIÓN Y ANUNCIOS -->
+        <div class="card" style="padding:1.15rem 1.25rem;">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.6rem;margin-bottom:1rem;">
+            <h3 style="margin:0;font-size:1.05rem;">📋 Bandeja de Moderación y Vehículos</h3>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;" id="mktModFilterBtns">
+              <button type="button" class="btn btn-secondary btn-sm mkt-mod-filter active" data-mod="Pendiente">⏳ Pendientes</button>
+              <button type="button" class="btn btn-secondary btn-sm mkt-mod-filter" data-mod="Aprobado">✅ Aprobados</button>
+              <button type="button" class="btn btn-secondary btn-sm mkt-mod-filter" data-mod="Rechazado">❌ Rechazados</button>
+              <button type="button" class="btn btn-secondary btn-sm mkt-mod-filter" data-mod="all">Todos</button>
+            </div>
+          </div>
+
+          <div id="mktAdminListingsContainer" style="display:flex;flex-direction:column;gap:0.85rem;">
+            <p style="color:var(--text-muted);font-size:0.88rem;">Cargando anuncios de vehículos...</p>
+          </div>
+        </div>
+
+        <!-- COLUMNA DERECHA: PUBLICAR / EDITAR AUTO (ADMIN) -->
+        <div class="card" id="admVehFormCard" style="padding:1.15rem 1.25rem;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:0.35rem;">
+            <h3 id="admVehFormTitle" style="margin:0;font-size:1.05rem;">➕ Publicar Auto (Aprobación Inmediata)</h3>
+            <button type="button" class="btn btn-secondary btn-sm" id="btnCancelEditVeh" style="display:none;">✖ Cancelar edición</button>
+          </div>
+          <p id="admVehFormSub" style="margin:0 0 1rem;font-size:0.82rem;color:var(--text-muted);">Registra un vehículo directamente en el catálogo o haz clic en "✏️ Editar" en cualquier auto de la lista.</p>
+
+          <form id="formAdminCreateVehicle" style="display:flex;flex-direction:column;gap:0.65rem;">
+            <input type="hidden" id="admVehEditId" value="">
+            <div class="form-group" style="margin:0;">
+              <label style="font-size:0.78rem;">Fotos del Auto (hasta 15 fotos)</label>
+              <div id="admVehDropzone" style="border:1px dashed rgba(56,189,248,0.45);border-radius:10px;padding:0.65rem;text-align:center;cursor:pointer;background:rgba(15,23,42,0.45);">
+                <input type="file" id="admVehPhotos" accept="image/*" multiple style="display:none;">
+                <button type="button" class="btn btn-secondary btn-sm" id="btnAdmPickPhotos">📸 + Seleccionar Fotos (hasta 15)</button>
+                <div id="admVehPhotosStatus" style="font-size:0.76rem;color:#38bdf8;margin-top:5px;">Haz clic o arrastra hasta 15 fotos. Puedes agregar en varios grupos.</div>
+                <div id="admVehPhotosPreview" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;justify-content:center;"></div>
+              </div>
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.55rem;">
+              <div class="form-group" style="margin:0;">
+                <label style="font-size:0.76rem;">Marca *</label>
+                <select id="admVehMarca" class="form-control" required></select>
+              </div>
+              <div class="form-group" style="margin:0;">
+                <label style="font-size:0.76rem;">Modelo *</label>
+                <input type="text" id="admVehModelo" class="form-control" placeholder="Ej. Corolla" required>
+              </div>
+              <div class="form-group" style="margin:0;">
+                <label style="font-size:0.76rem;">Año *</label>
+                <input type="number" id="admVehAnio" class="form-control" placeholder="2022" min="1960" max="2030" required>
+              </div>
+              <div class="form-group" style="margin:0;">
+                <label style="font-size:0.76rem;">Versión (opcional)</label>
+                <input type="text" id="admVehVersion" class="form-control" placeholder="Ej. 1.5 GLI Full">
+              </div>
+              <div class="form-group" style="margin:0;">
+                <label style="font-size:0.76rem;">Carrocería *</label>
+                <select id="admVehSubcat" class="form-control" required></select>
+              </div>
+              <div class="form-group" style="margin:0;">
+                <label style="font-size:0.76rem;">Estado</label>
+                <select id="admVehEstado" class="form-control"></select>
+              </div>
+              <div class="form-group" style="margin:0;">
+                <label style="font-size:0.76rem;">Moneda</label>
+                <select id="admVehMoneda" class="form-control">
+                  <option value="USD" selected>US$ (Dólares)</option>
+                  <option value="PEN">S/ (Soles)</option>
+                </select>
+              </div>
+              <div class="form-group" style="margin:0;">
+                <label style="font-size:0.76rem;">Precio *</label>
+                <input type="number" id="admVehPrecio" class="form-control" placeholder="15500" min="1" step="0.01" required>
+              </div>
+              <div class="form-group" style="margin:0;">
+                <label style="font-size:0.76rem;">Precio Anterior (tachado)</label>
+                <input type="number" id="admVehPrecioAnt" class="form-control" placeholder="Opcional" min="0" step="0.01">
+              </div>
+              <div class="form-group" style="margin:0;">
+                <label style="font-size:0.76rem;">Kilometraje (km)</label>
+                <input type="number" id="admVehKm" class="form-control" placeholder="32000" min="0" value="0">
+              </div>
+              <div class="form-group" style="margin:0;">
+                <label style="font-size:0.76rem;">Transmisión</label>
+                <select id="admVehTrans" class="form-control"></select>
+              </div>
+              <div class="form-group" style="margin:0;">
+                <label style="font-size:0.76rem;">Combustible</label>
+                <select id="admVehComb" class="form-control"></select>
+              </div>
+              <div class="form-group" style="margin:0;">
+                <label style="font-size:0.76rem;">Color</label>
+                <input type="text" id="admVehColor" class="form-control" placeholder="Ej. Blanco">
+              </div>
+              <div class="form-group" style="margin:0;">
+                <label style="font-size:0.76rem;">Motor</label>
+                <input type="text" id="admVehMotor" class="form-control" placeholder="Ej. 1.5L 4 cil.">
+              </div>
+              <div class="form-group" style="margin:0;">
+                <label style="font-size:0.76rem;">Ciudad / Distrito *</label>
+                <input type="text" id="admVehUbicacion" class="form-control" placeholder="Lima - Miraflores" required>
+              </div>
+              <div class="form-group" style="margin:0;">
+                <label style="font-size:0.76rem;">Vendedor (Nombre)</label>
+                <input type="text" id="admVehVendNombre" class="form-control" placeholder="KIPUSTOCK">
+              </div>
+              <div class="form-group" style="margin:0;grid-column:1 / -1;">
+                <label style="font-size:0.76rem;">WhatsApp / Teléfono del Vendedor</label>
+                <input type="text" id="admVehVendTel" class="form-control" placeholder="51944830586">
+              </div>
+            </div>
+            <div style="display:flex;flex-wrap:wrap;gap:0.75rem;font-size:0.78rem;color:#cbd5e1;">
+              <label><input type="checkbox" id="admVehSoat" checked> ✅ SOAT</label>
+              <label><input type="checkbox" id="admVehRevTec" checked> ✅ Rev. Técnica</label>
+              <label><input type="checkbox" id="admVehUnicoDueno"> ⭐ Único dueño</label>
+              <label><input type="checkbox" id="admVehNegociable" checked> 🤝 Negociable</label>
+            </div>
+            <div class="form-group" style="margin:0;">
+              <label style="font-size:0.76rem;">Descripción</label>
+              <textarea id="admVehDesc" rows="2" class="form-control" placeholder="Detalles, equipamiento, mantenimientos..."></textarea>
+            </div>
+            <label style="display:flex;align-items:center;gap:8px;font-size:0.8rem;color:#93c5fd;cursor:pointer;margin:2px 0;">
+              <input type="checkbox" id="admVehAlsoMarketplace">
+              <span>🛒 <strong>También abrir asistente de Facebook Marketplace</strong> al guardar (opcional)</span>
+            </label>
+            <button type="submit" class="btn btn-success" id="btnAdmPublishVeh" style="width:100%;padding:0.72rem;font-weight:700;">
+              🚗 Publicar Auto en KipuStock
+            </button>
+          </form>
+        </div>
+      </div>
+    </section>
+
   </main>
 
   <!-- MODAL DE DETALLE DE PEDIDO WEB -->
@@ -2625,9 +2836,50 @@
     </div>
   </div>
 
+  <!-- MODAL ASISTENTE RÁPIDO FACEBOOK MARKETPLACE (OPCIONAL) -->
+  <div id="fbMarketplaceModal" class="modal-overlay hidden" style="z-index:1300;">
+    <div class="modal-container" style="max-width:640px;">
+      <div class="modal-header">
+        <div>
+          <h3 class="modal-title" id="fbMktModalTitle" style="margin:0;">🛒 Publicar en Facebook Marketplace</h3>
+          <p class="modal-subtitle" style="margin:2px 0 0;font-size:0.8rem;color:var(--text-muted);">
+            Meta no permite publicar directo en Marketplace personal por API, así que aquí tienes todo listo en orden para publicarlo en 15 segundos.
+          </p>
+        </div>
+        <button type="button" class="modal-close-btn" id="btnCloseFbMktModal">&times;</button>
+      </div>
+      <div class="modal-body" style="padding:1.15rem 1.25rem;display:flex;flex-direction:column;gap:0.85rem;">
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <a href="https://www.facebook.com/marketplace/create/vehicle" target="_blank" rel="noopener noreferrer" class="btn btn-primary" style="flex:1;text-align:center;text-decoration:none;background:#1877f2;border:none;font-weight:700;">
+            🛒 1. Abrir Facebook Marketplace (Vehículos) ↗
+          </a>
+          <a href="#" id="fbMktDownloadZipBtn" class="btn btn-secondary" style="text-decoration:none;font-weight:600;">
+            📦 2. Descargar Fotos (.ZIP)
+          </a>
+        </div>
+
+        <div id="fbMktFieldsGrid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(175px,1fr));gap:0.5rem;"></div>
+
+        <div class="form-group" style="margin:0;">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+            <label style="font-size:0.78rem;margin:0;font-weight:700;">Descripción lista para pegar en Marketplace</label>
+            <button type="button" class="btn btn-secondary btn-sm" id="btnCopyFbMktDesc">📋 Copiar Descripción</button>
+          </div>
+          <textarea id="fbMktDescTextarea" rows="6" class="form-control" readonly style="font-size:0.8rem;"></textarea>
+        </div>
+
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding-top:6px;border-top:1px solid rgba(148,163,184,0.2);">
+          <span id="fbMktStatusText" style="font-size:0.8rem;color:#94a3b8;">Estado: Pendiente en Marketplace</span>
+          <button type="button" class="btn btn-success btn-sm" id="btnToggleFbMktMarked">✅ Marcar como publicado en Marketplace</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- TOAST NOTIFICACIONES -->
   <div id="toastContainer" class="toast-container"></div>
 
-  <script src="/static/app.js?v=2.7"></script>
+  <script src="/static/app.js?v=3.1"></script>
+  <script src="/static/admin_marketplace.js?v=1.6"></script>
 </body>
 </html>

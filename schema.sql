@@ -18,6 +18,16 @@ CREATE TABLE IF NOT EXISTS productos_propios (
     proveedor VARCHAR(100) DEFAULT 'Inventario Propio',
     tiempo_entrega VARCHAR(100) DEFAULT 'Inmediata',
     notas TEXT,
+    categoria VARCHAR(100) DEFAULT 'General' NOT NULL,
+    subcategoria VARCHAR(100),
+    ubicacion VARCHAR(150),
+    moneda_origen VARCHAR(10) DEFAULT 'PEN' NOT NULL,
+    galeria_fotos_json TEXT,
+    atributos_json TEXT,
+    estado_moderacion VARCHAR(30) DEFAULT 'Aprobado' NOT NULL,
+    vendedor_nombre VARCHAR(150),
+    vendedor_telefono VARCHAR(50),
+    es_publicacion_externa INTEGER DEFAULT 0 NOT NULL,
     fecha_creacion TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
@@ -85,7 +95,10 @@ CREATE TABLE IF NOT EXISTS configuracion_tienda (
     mensaje_bienvenida TEXT DEFAULT '¡Bienvenido a KipuStock Store! Productos con entrega inmediata y garantía.' NOT NULL,
     qr_yape_url VARCHAR(500),
     qr_plin_url VARCHAR(500),
-    instrucciones_pago TEXT DEFAULT 'Realiza tu pago vía Yape o Plin al número oficial y envía la constancia por WhatsApp para despachar tu pedido.' NOT NULL
+    instrucciones_pago TEXT DEFAULT 'Realiza tu pago vía Yape o Plin al número oficial y envía la constancia por WhatsApp para despachar tu pedido.' NOT NULL,
+    facebook_page_name VARCHAR(120) DEFAULT 'KIPUSTOCK',
+    facebook_page_url VARCHAR(500) DEFAULT 'https://www.facebook.com/KIPUSTOCK',
+    facebook_messenger_url VARCHAR(500) DEFAULT 'https://m.me/KIPUSTOCK'
 );
 
 
