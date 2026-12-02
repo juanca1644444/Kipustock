@@ -651,8 +651,17 @@ document.addEventListener("DOMContentLoaded", () => {
       }
 
       const orderData = await res.json();
+      const confirmedTotal = (orderData && typeof orderData.total_monto === "number")
+        ? Number(orderData.total_monto)
+        : totalAmount;
+      let confirmedItems = [];
+      try {
+        confirmedItems = orderData && orderData.items_json ? JSON.parse(orderData.items_json) : [];
+      } catch (_) {
+        confirmedItems = [];
+      }
 
-      // Preparar mensaje de WhatsApp
+      // Preparar mensaje de WhatsApp usando los precios oficiales validados por el servidor
       const cleanWa = (state.config.whatsapp_ventas || "51944830586").replace(/[^0-9]/g, "");
       let waMsg = `🛍️ *NUEVO PEDIDO WEB - ${state.config.nombre_tienda.toUpperCase()}*\n`;
       waMsg += `📋 *Código:* ${orderData.codigo_pedido}\n\n`;
@@ -662,13 +671,22 @@ document.addEventListener("DOMContentLoaded", () => {
       waMsg += `💳 *Método de Pago:* ${state.selectedPaymentMethod}\n\n`;
       waMsg += `🛒 *DETALLE DEL PEDIDO:*\n`;
 
-      state.cart.forEach(item => {
-        const offerTag = item.tiene_oferta ? " (🔥 Oferta Aplicada)" : "";
-        waMsg += `• ${item.cantidad}x ${item.nombre} - ${formatMoney(item.precio_venta * item.cantidad)}${offerTag}\n`;
-      });
+      if (confirmedItems.length > 0) {
+        confirmedItems.forEach(item => {
+          const cartMatch = state.cart.find(c => Number(c.product_id) === Number(item.producto_id));
+          const offerTag = (cartMatch && cartMatch.tiene_oferta) ? " (🔥 Oferta Aplicada)" : "";
+          const lineTotal = Number(item.subtotal != null ? item.subtotal : (item.precio_unitario * item.cantidad));
+          waMsg += `• ${item.cantidad}x ${item.nombre} - ${formatMoney(lineTotal)}${offerTag}\n`;
+        });
+      } else {
+        state.cart.forEach(item => {
+          const offerTag = item.tiene_oferta ? " (🔥 Oferta Aplicada)" : "";
+          waMsg += `• ${item.cantidad}x ${item.nombre} - ${formatMoney(item.precio_venta * item.cantidad)}${offerTag}\n`;
+        });
+      }
 
       const hasOffer = state.cart.some(i => i.tiene_oferta);
-      waMsg += `\n💰 *TOTAL A PAGAR: ${formatMoney(totalAmount)}${hasOffer ? ' (Oferta Aplicada)' : ''}*\n`;
+      waMsg += `\n💰 *TOTAL A PAGAR: ${formatMoney(confirmedTotal)}${hasOffer ? ' (Oferta Aplicada)' : ''}*\n`;
       if (notes) waMsg += `📝 *Notas:* ${notes}\n`;
       if (state.uploadedProofUrl) waMsg += `📎 *Comprobante:* Adjunto en sistema web\n`;
       waMsg += `🌐 *Tienda:* ${window.location.origin}/tienda\n\n`;
@@ -683,7 +701,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
       // Mostrar modal de éxito
       if (DOM.orderSuccessCode) DOM.orderSuccessCode.textContent = orderData.codigo_pedido;
-      if (DOM.orderSuccessTotal) DOM.orderSuccessTotal.textContent = formatMoney(totalAmount);
+      if (DOM.orderSuccessTotal) DOM.orderSuccessTotal.textContent = formatMoney(confirmedTotal);
       if (DOM.btnSendOrderWaNow) {
         DOM.btnSendOrderWaNow.onclick = () => window.open(waUrl, "_blank");
       }

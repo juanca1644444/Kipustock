@@ -68,6 +68,10 @@
           <span class="cart-pill-text">Lote Activo</span>
           <span class="cart-badge" id="lotBadgeCount">0</span>
         </button>
+
+        <button type="button" class="catalog-link-btn hidden" id="btnAdminLogout" title="Cerrar sesión administrativa" style="background: rgba(239, 68, 68, 0.14); color: #f87171; border-color: rgba(239, 68, 68, 0.35); cursor: pointer;">
+          <span>🔒 Salir</span>
+        </button>
       </div>
     </div>
 
@@ -2585,9 +2589,45 @@
     </div>
   </div>
 
+  <!-- OVERLAY DE AUTENTICACIÓN ADMINISTRATIVA -->
+  <div id="adminAuthOverlay" style="position: fixed; inset: 0; z-index: 99999; background: rgba(15, 23, 42, 0.94); backdrop-filter: blur(8px); display: flex; align-items: center; justify-content: center; padding: 1.25rem;">
+    <div style="width: 100%; max-width: 420px; background: #1e293b; border: 1px solid rgba(148, 163, 184, 0.22); border-radius: 16px; padding: 2rem; box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55); color: #f8fafc;">
+      <div style="display: flex; align-items: center; gap: 0.75rem; margin-bottom: 1.25rem;">
+        <div style="width: 44px; height: 44px; border-radius: 12px; background: linear-gradient(135deg, #2563eb, #0284c7); display: flex; align-items: center; justify-content: center; font-size: 1.3rem;">🔐</div>
+        <div>
+          <h2 id="adminAuthTitle" style="margin: 0; font-size: 1.2rem; font-weight: 700; color: #f8fafc;">Acceso Administrativo</h2>
+          <p id="adminAuthSubtitle" style="margin: 2px 0 0; font-size: 0.82rem; color: #94a3b8;">Panel privado de KipuStock</p>
+        </div>
+      </div>
+
+      <form id="adminAuthForm" style="display: flex; flex-direction: column; gap: 0.9rem;">
+        <div>
+          <label for="adminPasswordInput" style="display: block; font-size: 0.82rem; font-weight: 600; color: #cbd5e1; margin-bottom: 6px;">Contraseña de administrador</label>
+          <input type="password" id="adminPasswordInput" required minlength="6" autocomplete="current-password" placeholder="Ingresa tu contraseña..." style="width: 100%; box-sizing: border-box; padding: 0.7rem 0.85rem; border-radius: 10px; border: 1px solid #334155; background: #0f172a; color: #f8fafc; font-size: 0.95rem; outline: none;">
+        </div>
+
+        <div id="adminPasswordConfirmWrap" style="display: none;">
+          <label for="adminPasswordConfirmInput" style="display: block; font-size: 0.82rem; font-weight: 600; color: #cbd5e1; margin-bottom: 6px;">Confirmar contraseña</label>
+          <input type="password" id="adminPasswordConfirmInput" minlength="6" autocomplete="new-password" placeholder="Repite tu contraseña..." style="width: 100%; box-sizing: border-box; padding: 0.7rem 0.85rem; border-radius: 10px; border: 1px solid #334155; background: #0f172a; color: #f8fafc; font-size: 0.95rem; outline: none;">
+        </div>
+
+        <div id="adminAuthError" style="display: none; padding: 0.65rem 0.8rem; border-radius: 8px; background: rgba(239, 68, 68, 0.16); border: 1px solid rgba(239, 68, 68, 0.4); color: #fca5a5; font-size: 0.82rem;"></div>
+
+        <button type="submit" id="btnAdminAuthSubmit" style="margin-top: 4px; width: 100%; padding: 0.78rem; border-radius: 10px; border: none; background: linear-gradient(135deg, #2563eb, #0284c7); color: #ffffff; font-weight: 700; font-size: 0.95rem; cursor: pointer;">
+          Ingresar al Panel
+        </button>
+
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 0.4rem; padding-top: 0.75rem; border-top: 1px solid rgba(148, 163, 184, 0.15); font-size: 0.78rem; color: #94a3b8;">
+          <span>¿Buscas comprar?</span>
+          <a href="/tienda" style="color: #34d399; text-decoration: none; font-weight: 600;">Ir a la Tienda Pública ↗</a>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- TOAST NOTIFICACIONES -->
   <div id="toastContainer" class="toast-container"></div>
 
-  <script src="/static/app.js?v=2.6"></script>
+  <script src="/static/app.js?v=2.7"></script>
 </body>
 </html>

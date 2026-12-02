@@ -132,6 +132,7 @@ class ConfiguracionTienda(Base):
     qr_yape_url = Column(String(500), nullable=True)
     qr_plin_url = Column(String(500), nullable=True)
     instrucciones_pago = Column(Text, default="Realiza tu pago vía Yape o Plin al número oficial y envía la constancia por WhatsApp para validar y despachar tu pedido.", nullable=False)
+    admin_password_hash = Column(String(255), nullable=True)
 
 
 class PedidoWeb(Base):
@@ -490,6 +491,15 @@ class ConfiguracionTiendaUpdate(BaseModel):
 class TunnelConfigRequest(BaseModel):
     token: Optional[str] = Field(default="", description="Token de Cloudflare Named Tunnel")
     fixed_domain: Optional[str] = Field(default="", description="Dominio o subdominio asignado en Cloudflare")
+
+
+class AdminAuthRequest(BaseModel):
+    password: str = Field(..., min_length=6, max_length=128)
+
+
+class AdminChangePasswordRequest(BaseModel):
+    current_password: str = Field(..., min_length=1, max_length=128)
+    new_password: str = Field(..., min_length=6, max_length=128)
 
 
 class PedidoWebItem(BaseModel):

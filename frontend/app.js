@@ -6034,5 +6034,152 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   }
 
-  init();
+  // ==========================================
+  // CONTROL DE ACCESO ADMINISTRATIVO (SESIÓN)
+  // ==========================================
+  let adminInitialized = false;
+  let adminSetupMode = false;
+
+  const authOverlay = document.getElementById("adminAuthOverlay");
+  const authForm = document.getElementById("adminAuthForm");
+  const authTitle = document.getElementById("adminAuthTitle");
+  const authSubtitle = document.getElementById("adminAuthSubtitle");
+  const authPassInput = document.getElementById("adminPasswordInput");
+  const authConfirmWrap = document.getElementById("adminPasswordConfirmWrap");
+  const authConfirmInput = document.getElementById("adminPasswordConfirmInput");
+  const authErrorBox = document.getElementById("adminAuthError");
+  const authSubmitBtn = document.getElementById("btnAdminAuthSubmit");
+  const btnAdminLogout = document.getElementById("btnAdminLogout");
+
+  function showAuthOverlay(setupRequired, message = "") {
+    adminSetupMode = Boolean(setupRequired);
+    if (!authOverlay) return;
+    authOverlay.style.display = "flex";
+    if (btnAdminLogout) btnAdminLogout.classList.add("hidden");
+    if (authTitle) {
+      authTitle.textContent = adminSetupMode ? "Configurar Acceso Admin" : "Acceso Administrativo";
+    }
+    if (authSubtitle) {
+      authSubtitle.textContent = adminSetupMode
+        ? "Primer ingreso: crea una contraseña segura (mín. 6 caracteres) para proteger tu panel."
+        : "Ingresa tu contraseña de administrador para gestionar KipuStock.";
+    }
+    if (authConfirmWrap) {
+      authConfirmWrap.style.display = adminSetupMode ? "block" : "none";
+    }
+    if (authConfirmInput) {
+      authConfirmInput.required = adminSetupMode;
+      authConfirmInput.value = "";
+    }
+    if (authPassInput) {
+      authPassInput.value = "";
+      setTimeout(() => authPassInput.focus(), 50);
+    }
+    if (authSubmitBtn) {
+      authSubmitBtn.textContent = adminSetupMode ? "Guardar Contraseña e Ingresar" : "Ingresar al Panel";
+    }
+    if (authErrorBox) {
+      if (message) {
+        authErrorBox.textContent = message;
+        authErrorBox.style.display = "block";
+      } else {
+        authErrorBox.style.display = "none";
+      }
+    }
+  }
+
+  function hideAuthOverlay() {
+    if (authOverlay) authOverlay.style.display = "none";
+    if (btnAdminLogout) btnAdminLogout.classList.remove("hidden");
+  }
+
+  async function bootstrapAdminApp() {
+    try {
+      const res = await fetch("/api/auth/status", { credentials: "same-origin" });
+      if (!res.ok) {
+        showAuthOverlay(false, "No se pudo verificar la sesión. Intenta ingresar.");
+        return;
+      }
+      const data = await res.json();
+      if (data.authenticated) {
+        hideAuthOverlay();
+        if (!adminInitialized) {
+          adminInitialized = true;
+          await init();
+        }
+      } else {
+        showAuthOverlay(Boolean(data.setup_required));
+      }
+    } catch (e) {
+      console.error("Error verificando sesión administrativa:", e);
+      showAuthOverlay(false, "Error de conexión al verificar la sesión.");
+    }
+  }
+
+  if (authForm) {
+    authForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (authErrorBox) authErrorBox.style.display = "none";
+
+      const pwd = authPassInput ? authPassInput.value.trim() : "";
+      if (pwd.length < 6) {
+        if (authErrorBox) {
+          authErrorBox.textContent = "La contraseña debe tener al menos 6 caracteres.";
+          authErrorBox.style.display = "block";
+        }
+        return;
+      }
+
+      if (adminSetupMode) {
+        const confirmPwd = authConfirmInput ? authConfirmInput.value.trim() : "";
+        if (pwd !== confirmPwd) {
+          if (authErrorBox) {
+            authErrorBox.textContent = "Las contraseñas no coinciden.";
+            authErrorBox.style.display = "block";
+          }
+          return;
+        }
+      }
+
+      if (authSubmitBtn) authSubmitBtn.disabled = true;
+      try {
+        const endpoint = adminSetupMode ? "/api/auth/setup" : "/api/auth/login";
+        const res = await fetch(endpoint, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          credentials: "same-origin",
+          body: JSON.stringify({ password: pwd })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          throw new Error(data.detail || "No se pudo autenticar.");
+        }
+        hideAuthOverlay();
+        showToast(adminSetupMode ? "Contraseña configurada y sesión iniciada" : "Bienvenido al panel administrativo", "success");
+        if (!adminInitialized) {
+          adminInitialized = true;
+          await init();
+        }
+      } catch (err) {
+        if (authErrorBox) {
+          authErrorBox.textContent = err.message || "Error de autenticación.";
+          authErrorBox.style.display = "block";
+        }
+      } finally {
+        if (authSubmitBtn) authSubmitBtn.disabled = false;
+      }
+    });
+  }
+
+  if (btnAdminLogout) {
+    btnAdminLogout.addEventListener("click", async () => {
+      try {
+        await fetch("/api/auth/logout", { method: "POST", credentials: "same-origin" });
+      } catch (_) {}
+      showToast("Sesión administrativa cerrada", "info");
+      showAuthOverlay(false);
+    });
+  }
+
+  bootstrapAdminApp();
 });

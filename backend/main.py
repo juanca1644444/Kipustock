@@ -32,7 +32,7 @@ logger = logging.getLogger("kipustock.backend")
 # Cargar automáticamente variables de entorno desde .env
 load_dotenv()
 
-from fastapi import FastAPI, Depends, HTTPException, UploadFile, File, Form, status, BackgroundTasks
+from fastapi import FastAPI, Depends, HTTPException, UploadFile, File, Form, status, BackgroundTasks, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse, JSONResponse
@@ -100,7 +100,22 @@ from backend.models import (
     QuoteGenerateResponse,
     PublishOnDemandRequest,
     CompleteOrderCashOnDeliveryRequest,
-    TunnelConfigRequest
+    TunnelConfigRequest,
+    AdminAuthRequest,
+    AdminChangePasswordRequest
+)
+from backend.auth import (
+    require_admin,
+    is_admin_authenticated,
+    is_setup_required,
+    verify_admin_credentials,
+    hash_password,
+    get_or_create_store_config,
+    set_admin_session_cookie,
+    clear_admin_session_cookie,
+    check_rate_limit,
+    record_failed_attempt,
+    clear_failed_attempts,
 )
 from scraper.search_engine import SearchEngine
 from backend.campaign_generator import run_full_campaign_generation, create_campaign_zip, CAMPAIGNS_DIR
@@ -132,6 +147,14 @@ def run_db_migrations():
         try:
             with engine.begin() as conn:
                 conn.execute(text(f"ALTER TABLE items_lote ADD COLUMN {col} {col_type}"))
+        except Exception:
+            pass
+    for col, col_type in [
+        ("admin_password_hash", "VARCHAR(255)"),
+    ]:
+        try:
+            with engine.begin() as conn:
+                conn.execute(text(f"ALTER TABLE configuracion_tienda ADD COLUMN {col} {col_type}"))
         except Exception:
             pass
 
@@ -418,13 +441,26 @@ app = FastAPI(
     lifespan=lifespan
 )
 
-# Configurar CORS para permitir flexibilidad en desarrollo local
+# Configurar CORS restringido a orígenes autorizados (evita wildcard con credenciales)
+_raw_allowed_origins = os.getenv("ALLOWED_ORIGINS", "").strip()
+_allowed_origins = [
+    "http://127.0.0.1:8000",
+    "http://localhost:8000",
+    "https://kipustock.onrender.com",
+]
+if _raw_allowed_origins:
+    for _orig in _raw_allowed_origins.split(","):
+        _clean = _orig.strip().rstrip("/")
+        if _clean and _clean not in _allowed_origins:
+            _allowed_origins.append(_clean)
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=_allowed_origins,
+    allow_origin_regex=r"^https://([a-z0-9-]+\.)?(trycloudflare\.com|onrender\.com)$",
     allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS", "HEAD"],
+    allow_headers=["Content-Type", "Authorization", "X-Admin-Password"],
 )
 
 # Asegurar existencia de carpetas de medios y estáticos
@@ -465,11 +501,12 @@ def serve_catalogo():
     )
 
 
-@app.get("/api/catalogo", response_model=List[ProductoResponse])
+@app.get("/api/catalogo", response_model=List[ProductoTiendaPublico])
 def get_public_catalog(db: Session = Depends(get_db)):
     """
     Retorna el catálogo público de mercadería propia con stock disponible (> 0)
     o productos publicados bajo pedido / por encargo para contraentrega.
+    Exclusivamente campos comerciales públicos (NUNCA expone costos internos ni márgenes).
     """
     productos = db.query(ProductoPropio).filter(
         (ProductoPropio.stock > 0) | (ProductoPropio.estado.in_(["Bajo Pedido", "Por Encargo"]))
@@ -478,16 +515,124 @@ def get_public_catalog(db: Session = Depends(get_db)):
 
 
 # ==========================================
+# ENDPOINTS: AUTENTICACIÓN ADMINISTRATIVA
+# ==========================================
+
+@app.get("/api/auth/status")
+def get_auth_status(request: Request, db: Session = Depends(get_db)):
+    """Devuelve si el usuario tiene sesión administrativa activa y si requiere configuración inicial."""
+    setup_req = is_setup_required(db)
+    authed = False if setup_req else is_admin_authenticated(request, db)
+    return {
+        "authenticated": authed,
+        "setup_required": setup_req,
+        "env_override": bool(os.getenv("ADMIN_PASSWORD", "").strip())
+    }
+
+
+@app.post("/api/auth/setup")
+def setup_admin_password(
+    payload: AdminAuthRequest,
+    request: Request,
+    response: Response,
+    db: Session = Depends(get_db)
+):
+    """Configura la contraseña de administrador en el primer acceso (solo si no existe aún)."""
+    if not is_setup_required(db):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="La contraseña de administrador ya está configurada. Inicia sesión."
+        )
+    pwd = payload.password.strip()
+    if len(pwd) < 6:
+        raise HTTPException(status_code=400, detail="La contraseña debe tener al menos 6 caracteres.")
+
+    cfg = get_or_create_store_config(db)
+    cfg.admin_password_hash = hash_password(pwd)
+    db.commit()
+    db.refresh(cfg)
+
+    set_admin_session_cookie(response, request, db)
+    return {"status": "ok", "authenticated": True, "message": "Contraseña de administrador configurada exitosamente."}
+
+
+@app.post("/api/auth/login")
+def login_admin(
+    payload: AdminAuthRequest,
+    request: Request,
+    response: Response,
+    db: Session = Depends(get_db)
+):
+    """Inicia sesión en el panel administrativo y emite cookie HttpOnly firmada."""
+    if is_setup_required(db):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Aún no existe contraseña configurada. Usa el formulario de configuración inicial."
+        )
+
+    client_ip = (request.headers.get("x-forwarded-for") or (request.client.host if request.client else "unknown")).split(",")[0].strip()
+    check_rate_limit(client_ip)
+
+    if not verify_admin_credentials(payload.password, db):
+        record_failed_attempt(client_ip)
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Contraseña incorrecta."
+        )
+
+    clear_failed_attempts(client_ip)
+    set_admin_session_cookie(response, request, db)
+    return {"status": "ok", "authenticated": True, "message": "Sesión iniciada correctamente."}
+
+
+@app.post("/api/auth/logout")
+def logout_admin(response: Response):
+    """Cierra la sesión administrativa actual."""
+    clear_admin_session_cookie(response)
+    return {"status": "ok", "authenticated": False, "message": "Sesión cerrada correctamente."}
+
+
+@app.post("/api/auth/change-password", dependencies=[Depends(require_admin)])
+def change_admin_password(
+    payload: AdminChangePasswordRequest,
+    request: Request,
+    response: Response,
+    db: Session = Depends(get_db)
+):
+    """Permite cambiar la contraseña administrativa almacenada en base de datos."""
+    if not verify_admin_credentials(payload.current_password, db):
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="La contraseña actual es incorrecta.")
+    new_pwd = payload.new_password.strip()
+    if len(new_pwd) < 6:
+        raise HTTPException(status_code=400, detail="La nueva contraseña debe tener al menos 6 caracteres.")
+
+    cfg = get_or_create_store_config(db)
+    cfg.admin_password_hash = hash_password(new_pwd)
+    db.commit()
+    db.refresh(cfg)
+
+    set_admin_session_cookie(response, request, db)
+    return {"status": "ok", "message": "Contraseña actualizada correctamente."}
+
+
+# ==========================================
 # ENDPOINTS: CONFIGURACIÓN Y ESTADO IA
 # ==========================================
 
 @app.get("/api/system/db-status")
-def get_db_status_endpoint():
-    """Retorna el estado de conexión de la base de datos (Cloud Postgres vs Local SQLite)."""
-    return get_db_status()
+def get_db_status_endpoint(request: Request, db: Session = Depends(get_db)):
+    """Retorna el estado de conexión de la base de datos (healthcheck seguro; oculta detalles internos sin sesión)."""
+    st = get_db_status()
+    if not is_admin_authenticated(request, db):
+        return {
+            "connected": st.get("connected", False),
+            "mode": st.get("mode"),
+            "is_cloud": st.get("is_cloud", False),
+        }
+    return st
 
 
-@app.get("/api/config/status")
+@app.get("/api/config/status", dependencies=[Depends(require_admin)])
 def get_config_status():
     """Verifica si la API Key de Gemini, la base de datos y el entorno están listos."""
     api_key = os.getenv("GEMINI_API_KEY", "").strip()
@@ -510,7 +655,7 @@ def get_config_status():
 # ENDPOINTS: RECONOCIMIENTO VISUAL IA (GEMINI VISION)
 # ==========================================
 
-@app.post("/api/vision/analyze")
+@app.post("/api/vision/analyze", dependencies=[Depends(require_admin)])
 async def analyze_vision_endpoint(
     file: Optional[UploadFile] = File(None),
     filename: Optional[str] = Form(None)
@@ -574,7 +719,7 @@ async def analyze_vision_endpoint(
 # ENDPOINTS: GENERACIÓN DE IMÁGENES Y COPY IA
 # ==========================================
 
-@app.post("/api/images/generate", response_model=GenerarImagenResponse)
+@app.post("/api/images/generate", response_model=GenerarImagenResponse, dependencies=[Depends(require_admin)])
 def generate_image_endpoint(payload: GenerarImagenRequest, db: Session = Depends(get_db)):
     """
     Genera una imagen publicitaria de producto (estudio, lifestyle o marketing)
@@ -628,7 +773,7 @@ def generate_image_endpoint(payload: GenerarImagenRequest, db: Session = Depends
 # ENDPOINTS: SUBIDA DE IMÁGENES
 # ==========================================
 
-@app.post("/api/upload")
+@app.post("/api/upload", dependencies=[Depends(require_admin)])
 async def upload_image(file: UploadFile = File(...)):
     """Sube una imagen al servidor y devuelve su URL estática."""
     if not file.content_type.startswith("image/"):
@@ -648,14 +793,14 @@ async def upload_image(file: UploadFile = File(...)):
 # ENDPOINTS: MERCADERÍA PROPIA (INVENTARIO)
 # ==========================================
 
-@app.get("/api/inventory", response_model=List[ProductoResponse])
+@app.get("/api/inventory", response_model=List[ProductoResponse], dependencies=[Depends(require_admin)])
 def get_inventory(db: Session = Depends(get_db)):
     """Obtiene el listado completo de productos en mercadería propia."""
     productos = db.query(ProductoPropio).order_by(ProductoPropio.fecha_creacion.desc()).all()
     return productos
 
 
-@app.post("/api/inventory", response_model=ProductoResponse, status_code=status.HTTP_201_CREATED)
+@app.post("/api/inventory", response_model=ProductoResponse, status_code=status.HTTP_201_CREATED, dependencies=[Depends(require_admin)])
 def create_product(producto: ProductoCreate, db: Session = Depends(get_db)):
     """Registra un nuevo producto propio en inventario."""
     db_producto = ProductoPropio(
@@ -675,7 +820,7 @@ def create_product(producto: ProductoCreate, db: Session = Depends(get_db)):
     return db_producto
 
 
-@app.put("/api/inventory/{product_id}/stock", response_model=ProductoResponse)
+@app.put("/api/inventory/{product_id}/stock", response_model=ProductoResponse, dependencies=[Depends(require_admin)])
 def update_product_stock(product_id: int, payload: ProductoUpdateStock, db: Session = Depends(get_db)):
     """Modifica el stock disponible de un producto propio."""
     producto = db.query(ProductoPropio).filter(ProductoPropio.id == product_id).first()
@@ -688,7 +833,7 @@ def update_product_stock(product_id: int, payload: ProductoUpdateStock, db: Sess
     return producto
 
 
-@app.delete("/api/inventory/{product_id}")
+@app.delete("/api/inventory/{product_id}", dependencies=[Depends(require_admin)])
 def delete_product(product_id: int, db: Session = Depends(get_db)):
     """Elimina un producto del inventario propio."""
     producto = db.query(ProductoPropio).filter(ProductoPropio.id == product_id).first()
@@ -704,7 +849,7 @@ def delete_product(product_id: int, db: Session = Depends(get_db)):
 # ENDPOINTS: BUSCADOR DE ARBITRAJE
 # ==========================================
 
-@app.post("/api/search")
+@app.post("/api/search", dependencies=[Depends(require_admin)])
 async def search_merchandise(filtros: BusquedaFiltros, db: Session = Depends(get_db)):
     """
     Ejecuta el rastreo de mercaderías con scraping concurrente Playwright,
@@ -753,8 +898,8 @@ async def search_merchandise(filtros: BusquedaFiltros, db: Session = Depends(get
         }
 
 
-@app.post("/api/unlock")
-@app.post("/api/browser-session/unlock")
+@app.post("/api/unlock", dependencies=[Depends(require_admin)])
+@app.post("/api/browser-session/unlock", dependencies=[Depends(require_admin)])
 async def unlock_store_browser_session(
     tienda: str = "Temu",
     background_tasks: BackgroundTasks = None,
@@ -922,13 +1067,13 @@ async def unlock_store_browser_session(
 # ENDPOINTS: TIENDAS Y PROVEEDORES PERSONALIZADOS
 # ==========================================
 
-@app.get("/api/custom-stores", response_model=List[TiendaPersonalizadaResponse])
+@app.get("/api/custom-stores", response_model=List[TiendaPersonalizadaResponse], dependencies=[Depends(require_admin)])
 def get_custom_stores(db: Session = Depends(get_db)):
     """Lista todas las tiendas o proveedores personalizados registrados."""
     return db.query(TiendaPersonalizada).order_by(TiendaPersonalizada.id.desc()).all()
 
 
-@app.post("/api/custom-stores", response_model=TiendaPersonalizadaResponse)
+@app.post("/api/custom-stores", response_model=TiendaPersonalizadaResponse, dependencies=[Depends(require_admin)])
 def create_custom_store(store_in: TiendaPersonalizadaCreate, db: Session = Depends(get_db)):
     """Registra una nueva tienda web o proveedor personalizado."""
     url_web = store_in.url_web.strip()
@@ -956,7 +1101,7 @@ def create_custom_store(store_in: TiendaPersonalizadaCreate, db: Session = Depen
     return db_store
 
 
-@app.put("/api/custom-stores/{store_id}", response_model=TiendaPersonalizadaResponse)
+@app.put("/api/custom-stores/{store_id}", response_model=TiendaPersonalizadaResponse, dependencies=[Depends(require_admin)])
 def update_custom_store(store_id: int, store_update: TiendaPersonalizadaUpdate, db: Session = Depends(get_db)):
     """Actualiza una tienda personalizada registrada."""
     db_store = db.query(TiendaPersonalizada).filter(TiendaPersonalizada.id == store_id).first()
@@ -991,7 +1136,7 @@ def update_custom_store(store_id: int, store_update: TiendaPersonalizadaUpdate, 
     return db_store
 
 
-@app.delete("/api/custom-stores/{store_id}")
+@app.delete("/api/custom-stores/{store_id}", dependencies=[Depends(require_admin)])
 def delete_custom_store(store_id: int, db: Session = Depends(get_db)):
     """Elimina una tienda personalizada registrada."""
     db_store = db.query(TiendaPersonalizada).filter(TiendaPersonalizada.id == store_id).first()
@@ -1039,7 +1184,7 @@ def calcular_resumen_lote(items: List[ItemLote]) -> ResumenFinancieroLote:
     )
 
 
-@app.get("/api/lot")
+@app.get("/api/lot", dependencies=[Depends(require_admin)])
 def get_lot(db: Session = Depends(get_db)):
     """Devuelve los ítems en el lote activo y el balance financiero consolidado."""
     items = db.query(ItemLote).order_by(ItemLote.id.asc()).all()
@@ -1050,7 +1195,7 @@ def get_lot(db: Session = Depends(get_db)):
     }
 
 
-@app.post("/api/lot", response_model=ItemLoteResponse, status_code=status.HTTP_201_CREATED)
+@app.post("/api/lot", response_model=ItemLoteResponse, status_code=status.HTTP_201_CREATED, dependencies=[Depends(require_admin)])
 def add_to_lot(item_data: ItemLoteCreate, db: Session = Depends(get_db)):
     """Agrega un producto (externo o propio) a la lista sumatoria."""
     # Si ya existe el mismo ítem (por nombre y origen), incrementa la cantidad
@@ -1083,7 +1228,7 @@ def add_to_lot(item_data: ItemLoteCreate, db: Session = Depends(get_db)):
     return nuevo_item
 
 
-@app.put("/api/lot/{item_id}", response_model=ItemLoteResponse)
+@app.put("/api/lot/{item_id}", response_model=ItemLoteResponse, dependencies=[Depends(require_admin)])
 def update_lot_item_quantity(item_id: int, payload: ItemLoteUpdate, db: Session = Depends(get_db)):
     """Actualiza la cantidad de unidades de un ítem en el lote."""
     item = db.query(ItemLote).filter(ItemLote.id == item_id).first()
@@ -1096,7 +1241,7 @@ def update_lot_item_quantity(item_id: int, payload: ItemLoteUpdate, db: Session 
     return item
 
 
-@app.delete("/api/lot/{item_id}")
+@app.delete("/api/lot/{item_id}", dependencies=[Depends(require_admin)])
 def remove_lot_item(item_id: int, db: Session = Depends(get_db)):
     """Elimina un ítem específico del lote de operación."""
     item = db.query(ItemLote).filter(ItemLote.id == item_id).first()
@@ -1108,7 +1253,7 @@ def remove_lot_item(item_id: int, db: Session = Depends(get_db)):
     return {"message": "Ítem eliminado del lote", "id": item_id}
 
 
-@app.delete("/api/lot")
+@app.delete("/api/lot", dependencies=[Depends(require_admin)])
 def clear_lot(db: Session = Depends(get_db)):
     """Limpia todos los ítems del lote de operación."""
     db.query(ItemLote).delete()
@@ -1120,7 +1265,7 @@ def clear_lot(db: Session = Depends(get_db)):
 # ENDPOINTS: REGISTRO DE VENTAS & CONTROL DE STOCK
 # ==========================================
 
-@app.post("/api/sales", response_model=VentaResponse, status_code=status.HTTP_201_CREATED)
+@app.post("/api/sales", response_model=VentaResponse, status_code=status.HTTP_201_CREATED, dependencies=[Depends(require_admin)])
 def create_sale(payload: VentaCreate, db: Session = Depends(get_db)):
     """
     Registra una venta y descuenta automáticamente el stock en SQLite si pertenece a mercadería propia.
@@ -1189,7 +1334,7 @@ def create_sale(payload: VentaCreate, db: Session = Depends(get_db)):
     return nueva_venta
 
 
-@app.get("/api/sales", response_model=VentasListResponse)
+@app.get("/api/sales", response_model=VentasListResponse, dependencies=[Depends(require_admin)])
 def get_sales(db: Session = Depends(get_db)):
     """
     Lista las ventas registradas en orden cronológico inverso y retorna un consolidado
@@ -1221,7 +1366,7 @@ def get_sales(db: Session = Depends(get_db)):
     }
 
 
-@app.post("/api/sales/from-lot/{item_id}", response_model=VentaResponse, status_code=status.HTTP_201_CREATED)
+@app.post("/api/sales/from-lot/{item_id}", response_model=VentaResponse, status_code=status.HTTP_201_CREATED, dependencies=[Depends(require_admin)])
 def convert_lot_item_to_sale(
     item_id: int,
     canal_venta: str = "Venta Directa",
@@ -1273,7 +1418,7 @@ def convert_lot_item_to_sale(
     return venta
 
 
-@app.delete("/api/sales/{sale_id}")
+@app.delete("/api/sales/{sale_id}", dependencies=[Depends(require_admin)])
 def cancel_sale(sale_id: int, revert_stock: bool = True, db: Session = Depends(get_db)):
     """
     Anula o elimina un registro de venta.
@@ -1293,7 +1438,7 @@ def cancel_sale(sale_id: int, revert_stock: bool = True, db: Session = Depends(g
     return {"message": "Venta anulada correctamente", "id": sale_id, "stock_revertido": revert_stock}
 
 
-@app.post("/api/sales/from-lot")
+@app.post("/api/sales/from-lot", dependencies=[Depends(require_admin)])
 def convert_entire_lot_to_sales(
     payload: ConfirmarVentasLoteRequest,
     db: Session = Depends(get_db)
@@ -1371,13 +1516,13 @@ def convert_entire_lot_to_sales(
 # ENDPOINTS: MONITOR DE OPORTUNIDADES / WATCHLIST
 # ==========================================
 
-@app.get("/api/alerts", response_model=List[AlertaProductoResponse])
+@app.get("/api/alerts", response_model=List[AlertaProductoResponse], dependencies=[Depends(require_admin)])
 def get_alerts(db: Session = Depends(get_db)):
     """Retorna la lista de búsquedas y alertas guardadas."""
     return db.query(AlertaProducto).order_by(AlertaProducto.fecha_creacion.desc()).all()
 
 
-@app.post("/api/alerts", response_model=AlertaProductoResponse, status_code=status.HTTP_201_CREATED)
+@app.post("/api/alerts", response_model=AlertaProductoResponse, status_code=status.HTTP_201_CREATED, dependencies=[Depends(require_admin)])
 def create_alert(payload: AlertaProductoCreate, db: Session = Depends(get_db)):
     """Crea una nueva alerta de seguimiento / watchlist."""
     alerta = AlertaProducto(
@@ -1393,7 +1538,7 @@ def create_alert(payload: AlertaProductoCreate, db: Session = Depends(get_db)):
     return alerta
 
 
-@app.delete("/api/alerts/{alert_id}")
+@app.delete("/api/alerts/{alert_id}", dependencies=[Depends(require_admin)])
 def delete_alert(alert_id: int, db: Session = Depends(get_db)):
     """Elimina una alerta guardada."""
     alerta = db.query(AlertaProducto).filter(AlertaProducto.id == alert_id).first()
@@ -1404,7 +1549,7 @@ def delete_alert(alert_id: int, db: Session = Depends(get_db)):
     return {"message": "Alerta eliminada", "id": alert_id}
 
 
-@app.put("/api/alerts/{alert_id}/toggle", response_model=AlertaProductoResponse)
+@app.put("/api/alerts/{alert_id}/toggle", response_model=AlertaProductoResponse, dependencies=[Depends(require_admin)])
 def toggle_alert_active(alert_id: int, db: Session = Depends(get_db)):
     """Activa o desactiva una alerta."""
     alerta = db.query(AlertaProducto).filter(AlertaProducto.id == alert_id).first()
@@ -1416,7 +1561,7 @@ def toggle_alert_active(alert_id: int, db: Session = Depends(get_db)):
     return alerta
 
 
-@app.post("/api/alerts/run")
+@app.post("/api/alerts/run", dependencies=[Depends(require_admin)])
 async def run_alerts_scan(db: Session = Depends(get_db)):
     """
     Recorre las alertas activas con el motor SearchEngine real y
@@ -1503,7 +1648,7 @@ def serve_tienda():
 # GESTOR DE TÚNEL CLOUDFLARE (TIENDA PÚBLICA GRATUITA $0)
 # ==========================================
 
-@app.post("/api/tienda/publish")
+@app.post("/api/tienda/publish", dependencies=[Depends(require_admin)])
 def publish_store_tunnel():
     """
     Inicia el túnel seguro de Cloudflare hacia http://127.0.0.1:8000
@@ -1526,7 +1671,7 @@ def publish_store_tunnel():
         )
 
 
-@app.post("/api/tienda/unpublish")
+@app.post("/api/tienda/unpublish", dependencies=[Depends(require_admin)])
 def unpublish_store_tunnel():
     """Detiene el túnel de Cloudflare y desactiva la publicación externa."""
     try:
@@ -1545,13 +1690,13 @@ def unpublish_store_tunnel():
         )
 
 
-@app.get("/api/tienda/public-status")
+@app.get("/api/tienda/public-status", dependencies=[Depends(require_admin)])
 def get_store_public_status():
     """Devuelve el estado actual de publicación del túnel de Cloudflare."""
     return tunnel_manager.get_status()
 
 
-@app.get("/api/tienda/tunnel-config")
+@app.get("/api/tienda/tunnel-config", dependencies=[Depends(require_admin)])
 def get_store_tunnel_config():
     """Devuelve la configuración actual de Cloudflare Named Tunnel (token y dominio fijo)."""
     cfg = tunnel_manager.get_tunnel_config()
@@ -1563,7 +1708,7 @@ def get_store_tunnel_config():
     }
 
 
-@app.post("/api/tienda/tunnel-config")
+@app.post("/api/tienda/tunnel-config", dependencies=[Depends(require_admin)])
 def save_store_tunnel_config(payload: TunnelConfigRequest):
     """Guarda o actualiza la configuración de Cloudflare Named Tunnel."""
     try:
@@ -1587,7 +1732,7 @@ def save_store_tunnel_config(payload: TunnelConfigRequest):
         )
 
 
-@app.delete("/api/tienda/tunnel-config")
+@app.delete("/api/tienda/tunnel-config", dependencies=[Depends(require_admin)])
 def delete_store_tunnel_config():
     """Elimina la configuración de token/dominio fijo para volver al modo rápido gratuito."""
     try:
@@ -1618,7 +1763,7 @@ def get_store_products(db: Session = Depends(get_db)):
     return prods
 
 
-@app.post("/api/store/publish-on-demand")
+@app.post("/api/store/publish-on-demand", dependencies=[Depends(require_admin)])
 def publish_on_demand_product(payload: PublishOnDemandRequest, db: Session = Depends(get_db)):
     """
     Publica un producto hallado en el buscador o lote directamente en el mostrador / catálogo
@@ -1699,7 +1844,7 @@ def publish_on_demand_product(payload: PublishOnDemandRequest, db: Session = Dep
     }
 
 
-@app.post("/api/lot/{item_id}/publish-to-store")
+@app.post("/api/lot/{item_id}/publish-to-store", dependencies=[Depends(require_admin)])
 def publish_lot_item_to_store(item_id: int, db: Session = Depends(get_db)):
     """Toma un ítem del lote de operación y lo publica en la tienda/mostrador como producto bajo pedido."""
     item = db.query(ItemLote).filter(ItemLote.id == item_id).first()
@@ -1741,7 +1886,7 @@ def get_store_config(db: Session = Depends(get_db)):
     return cfg
 
 
-@app.put("/api/store/config", response_model=ConfiguracionTiendaResponse)
+@app.put("/api/store/config", response_model=ConfiguracionTiendaResponse, dependencies=[Depends(require_admin)])
 def update_store_config(payload: ConfiguracionTiendaUpdate, db: Session = Depends(get_db)):
     """Actualiza la configuración comercial de la tienda web."""
     cfg = db.query(ConfiguracionTienda).first()
@@ -1767,7 +1912,7 @@ def update_store_config(payload: ConfiguracionTiendaUpdate, db: Session = Depend
     return cfg
 
 
-@app.post("/api/store/upload-qr")
+@app.post("/api/store/upload-qr", dependencies=[Depends(require_admin)])
 async def upload_store_qr(tipo: str = Form(...), file: UploadFile = File(...)):
     """Sube una imagen QR de pago (Yape o Plin) y devuelve su URL estática."""
     if not file.filename:
@@ -1842,7 +1987,15 @@ def create_store_order(payload: PedidoWebCreate, db: Session = Depends(get_db)):
                 detail=f"Stock insuficiente para '{prod.nombre}'. Disponibles: {prod.stock}, solicitadas: {item.cantidad}."
             )
 
-        subtotal = round(item.precio_unitario * item.cantidad, 2)
+        # Precio autoritativo desde base de datos:
+        # Si existe una oferta promocional activa y menor al precio regular, se aplica automáticamente;
+        # nunca se confía en precios o totales manipulados desde el navegador.
+        if prod.precio_oferta is not None and 0 < float(prod.precio_oferta) < float(prod.precio_venta):
+            precio_oficial = round(float(prod.precio_oferta), 2)
+        else:
+            precio_oficial = round(float(prod.precio_venta), 2)
+
+        subtotal = round(precio_oficial * item.cantidad, 2)
         total_calculado += subtotal
         items_serializados.append({
             "producto_id": prod.id,
@@ -1851,7 +2004,7 @@ def create_store_order(payload: PedidoWebCreate, db: Session = Depends(get_db)):
             "modelo": prod.modelo,
             "foto_url": prod.foto_url,
             "cantidad": item.cantidad,
-            "precio_unitario": item.precio_unitario,
+            "precio_unitario": precio_oficial,
             "costo_unitario": prod.costo_unitario,
             "subtotal": subtotal,
             "es_bajo_pedido": es_on_demand,
@@ -1873,7 +2026,7 @@ def create_store_order(payload: PedidoWebCreate, db: Session = Depends(get_db)):
         estado=estado_inicial,
         comprobante_url=payload.comprobante_url.strip() if payload.comprobante_url else None,
         items_json=json.dumps(items_serializados, ensure_ascii=False),
-        total_monto=round(payload.total_monto or total_calculado, 2),
+        total_monto=round(total_calculado, 2),
         notas=(payload.notas.strip() if payload.notas else "") + nota_extra
     )
 
@@ -1883,13 +2036,13 @@ def create_store_order(payload: PedidoWebCreate, db: Session = Depends(get_db)):
     return pedido
 
 
-@app.get("/api/store/orders", response_model=List[PedidoWebResponse])
+@app.get("/api/store/orders", response_model=List[PedidoWebResponse], dependencies=[Depends(require_admin)])
 def get_store_orders(db: Session = Depends(get_db)):
     """Retorna el listado de pedidos web recibidos para el panel administrativo."""
     return db.query(PedidoWeb).order_by(PedidoWeb.fecha_pedido.desc()).all()
 
 
-@app.post("/api/store/orders/{order_id}/mark-purchased")
+@app.post("/api/store/orders/{order_id}/mark-purchased", dependencies=[Depends(require_admin)])
 def mark_store_order_purchased(order_id: int, db: Session = Depends(get_db)):
     """Marca que el producto por encargo ya fue comprado al proveedor en la web externa y viene en camino."""
     order = db.query(PedidoWeb).filter(PedidoWeb.id == order_id).first()
@@ -1906,7 +2059,7 @@ def mark_store_order_purchased(order_id: int, db: Session = Depends(get_db)):
     }
 
 
-@app.post("/api/store/orders/{order_id}/mark-in-delivery")
+@app.post("/api/store/orders/{order_id}/mark-in-delivery", dependencies=[Depends(require_admin)])
 def mark_store_order_in_delivery(order_id: int, db: Session = Depends(get_db)):
     """Marca que el pedido ya fue recibido del proveedor y está en ruta de reparto al cliente final."""
     order = db.query(PedidoWeb).filter(PedidoWeb.id == order_id).first()
@@ -1923,7 +2076,7 @@ def mark_store_order_in_delivery(order_id: int, db: Session = Depends(get_db)):
     }
 
 
-@app.post("/api/store/orders/{order_id}/complete-delivery")
+@app.post("/api/store/orders/{order_id}/complete-delivery", dependencies=[Depends(require_admin)])
 def complete_store_order_delivery(order_id: int, payload: CompleteOrderCashOnDeliveryRequest, db: Session = Depends(get_db)):
     """
     Finaliza la venta contraentrega:
@@ -1991,7 +2144,7 @@ def complete_store_order_delivery(order_id: int, payload: CompleteOrderCashOnDel
     }
 
 
-@app.post("/api/store/orders/{order_id}/approve")
+@app.post("/api/store/orders/{order_id}/approve", dependencies=[Depends(require_admin)])
 def approve_store_order(order_id: int, db: Session = Depends(get_db)):
     """
     Aprueba un pedido web tradicional o por encargo:
@@ -2087,7 +2240,7 @@ def approve_store_order(order_id: int, db: Session = Depends(get_db)):
     }
 
 
-@app.post("/api/store/orders/{order_id}/reject")
+@app.post("/api/store/orders/{order_id}/reject", dependencies=[Depends(require_admin)])
 def reject_store_order(order_id: int, db: Session = Depends(get_db)):
     """Rechaza o cancela un pedido web recibido."""
     order = db.query(PedidoWeb).filter(PedidoWeb.id == order_id).first()
@@ -2108,7 +2261,7 @@ def reject_store_order(order_id: int, db: Session = Depends(get_db)):
 # MÓDULO DE CAMPAÑAS PUBLICITARIAS PARA REDES SOCIALES
 # ============================================================================
 
-@app.post("/api/campaigns/generate", response_model=CampaignGenerateResponse)
+@app.post("/api/campaigns/generate", response_model=CampaignGenerateResponse, dependencies=[Depends(require_admin)])
 def generate_social_campaign(payload: CampaignGenerateRequest, db: Session = Depends(get_db)):
     """
     Genera un paquete publicitario multicanal completo (imágenes 1:1, 9:16 y copys multicanal)
@@ -2121,9 +2274,13 @@ def generate_social_campaign(payload: CampaignGenerateRequest, db: Session = Dep
         if not item:
             raise HTTPException(status_code=404, detail="Ítem de lote/arbitraje no encontrado.")
         
-        # Si se especificó precio de oferta, actualizar el ítem
+        # Si se especificó precio de oferta, actualizar el ítem y sincronizar producto vinculado en tienda
         if payload.precio_oferta and payload.precio_oferta > 0:
             item.precio_oferta = float(payload.precio_oferta)
+            if item.referencia_id:
+                linked_prod = db.query(ProductoPropio).filter(ProductoPropio.id == item.referencia_id).first()
+                if linked_prod:
+                    linked_prod.precio_oferta = float(payload.precio_oferta)
             db.commit()
             db.refresh(item)
         
@@ -2235,13 +2392,18 @@ def generate_social_campaign(payload: CampaignGenerateRequest, db: Session = Dep
         raise HTTPException(status_code=500, detail=f"Error al generar piezas de campaña: {str(e)}")
 
 
-@app.get("/api/campaigns/download-pack/{campaign_id}")
+@app.get("/api/campaigns/download-pack/{campaign_id}", dependencies=[Depends(require_admin)])
 def download_campaign_pack(campaign_id: str):
     """
     Descarga el paquete completo de la campaña (.ZIP con imágenes y copys_redes.txt).
     Si el ZIP fue borrado pero el directorio existe, lo reempaqueta dinámicamente.
     """
-    camp_dir = CAMPAIGNS_DIR / campaign_id
+    safe_id = Path(campaign_id).name
+    if safe_id != campaign_id or ".." in campaign_id or "/" in campaign_id or "\\" in campaign_id:
+        raise HTTPException(status_code=400, detail="Identificador de campaña inválido.")
+    camp_dir = (CAMPAIGNS_DIR / safe_id).resolve()
+    if not str(camp_dir).startswith(str(CAMPAIGNS_DIR.resolve())):
+        raise HTTPException(status_code=400, detail="Identificador de campaña inválido.")
     if not camp_dir.exists():
         raise HTTPException(status_code=404, detail="Paquete de campaña no encontrado o expirado.")
 
@@ -2260,7 +2422,7 @@ def download_campaign_pack(campaign_id: str):
 # CRM CLIENTES
 # ======================================================================
 
-@app.get("/api/clients", response_model=List[ClienteResponse])
+@app.get("/api/clients", response_model=List[ClienteResponse], dependencies=[Depends(require_admin)])
 def get_clients(q: Optional[str] = None, limit: int = 100, db: Session = Depends(get_db)):
     """
     Lista el directorio de clientes del CRM, ordenados por compras y última actividad.
@@ -2277,7 +2439,7 @@ def get_clients(q: Optional[str] = None, limit: int = 100, db: Session = Depends
     return query.order_by(Cliente.ultima_compra.desc().nullslast(), Cliente.total_compras.desc()).limit(limit).all()
 
 
-@app.post("/api/clients", response_model=ClienteResponse, status_code=status.HTTP_201_CREATED)
+@app.post("/api/clients", response_model=ClienteResponse, status_code=status.HTTP_201_CREATED, dependencies=[Depends(require_admin)])
 def create_client(payload: ClienteCreate, db: Session = Depends(get_db)):
     """Registra manualmente un nuevo cliente en el CRM."""
     nom = payload.nombre.strip()
@@ -2313,7 +2475,7 @@ def create_client(payload: ClienteCreate, db: Session = Depends(get_db)):
     return nuevo
 
 
-@app.put("/api/clients/{client_id}", response_model=ClienteResponse)
+@app.put("/api/clients/{client_id}", response_model=ClienteResponse, dependencies=[Depends(require_admin)])
 def update_client(client_id: int, payload: ClienteUpdate, db: Session = Depends(get_db)):
     """Actualiza los datos de contacto o dirección de un cliente."""
     cliente = db.query(Cliente).filter(Cliente.id == client_id).first()
@@ -2336,7 +2498,7 @@ def update_client(client_id: int, payload: ClienteUpdate, db: Session = Depends(
     return cliente
 
 
-@app.delete("/api/clients/{client_id}")
+@app.delete("/api/clients/{client_id}", dependencies=[Depends(require_admin)])
 def delete_client(client_id: int, db: Session = Depends(get_db)):
     """Elimina la ficha de un cliente."""
     cliente = db.query(Cliente).filter(Cliente.id == client_id).first()
@@ -2351,13 +2513,13 @@ def delete_client(client_id: int, db: Session = Depends(get_db)):
 # TARIFAS DE ENVÍO
 # ======================================================================
 
-@app.get("/api/shipping-rates", response_model=List[TarifaEnvioResponse])
+@app.get("/api/shipping-rates", response_model=List[TarifaEnvioResponse], dependencies=[Depends(require_admin)])
 def get_shipping_rates(db: Session = Depends(get_db)):
     """Lista las tarifas de envío configuradas en el sistema."""
     return db.query(TarifaEnvio).order_by(TarifaEnvio.costo.asc()).all()
 
 
-@app.post("/api/shipping-rates", response_model=TarifaEnvioResponse, status_code=status.HTTP_201_CREATED)
+@app.post("/api/shipping-rates", response_model=TarifaEnvioResponse, status_code=status.HTTP_201_CREATED, dependencies=[Depends(require_admin)])
 def create_shipping_rate(payload: TarifaEnvioCreate, db: Session = Depends(get_db)):
     """Crea una nueva tarifa de despacho/envío."""
     tarifa = TarifaEnvio(
@@ -2374,7 +2536,7 @@ def create_shipping_rate(payload: TarifaEnvioCreate, db: Session = Depends(get_d
     return tarifa
 
 
-@app.put("/api/shipping-rates/{rate_id}", response_model=TarifaEnvioResponse)
+@app.put("/api/shipping-rates/{rate_id}", response_model=TarifaEnvioResponse, dependencies=[Depends(require_admin)])
 def update_shipping_rate(rate_id: int, payload: TarifaEnvioUpdate, db: Session = Depends(get_db)):
     """Edita una tarifa de despacho existente."""
     tarifa = db.query(TarifaEnvio).filter(TarifaEnvio.id == rate_id).first()
@@ -2399,7 +2561,7 @@ def update_shipping_rate(rate_id: int, payload: TarifaEnvioUpdate, db: Session =
     return tarifa
 
 
-@app.delete("/api/shipping-rates/{rate_id}")
+@app.delete("/api/shipping-rates/{rate_id}", dependencies=[Depends(require_admin)])
 def delete_shipping_rate(rate_id: int, db: Session = Depends(get_db)):
     """Elimina una tarifa de despacho."""
     tarifa = db.query(TarifaEnvio).filter(TarifaEnvio.id == rate_id).first()
@@ -2414,7 +2576,7 @@ def delete_shipping_rate(rate_id: int, db: Session = Depends(get_db)):
 # GENERADOR DE COTIZACIONES Y NOTAS EN PDF
 # ======================================================================
 
-@app.post("/api/quotes/pdf", response_model=QuoteGenerateResponse)
+@app.post("/api/quotes/pdf", response_model=QuoteGenerateResponse, dependencies=[Depends(require_admin)])
 def create_quote_pdf(payload: QuoteGenerateRequest, db: Session = Depends(get_db)):
     """
     Genera un archivo PDF profesional con cotización formal o nota de venta.
