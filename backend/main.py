@@ -96,6 +96,7 @@ from backend.models import (
     TarifaEnvioCreate,
     TarifaEnvioUpdate,
     TarifaEnvioResponse,
+    MediaFile,
     QuoteItem,
     QuoteGenerateRequest,
     QuoteGenerateResponse,
@@ -494,10 +495,73 @@ QUOTES_DIR.mkdir(parents=True, exist_ok=True)
 # Rutas de carpetas frontend y uploads
 FRONTEND_DIR = BASE_DIR / "frontend"
 
-app.mount("/uploads", StaticFiles(directory=str(UPLOADS_DIR)), name="uploads")
 app.mount("/product_images", StaticFiles(directory=str(PRODUCT_IMAGES_DIR)), name="product_images")
 app.mount("/quotes", StaticFiles(directory=str(QUOTES_DIR)), name="quotes")
 app.mount("/static", StaticFiles(directory=str(FRONTEND_DIR)), name="static")
+
+
+def _compress_image_bytes(raw_bytes: bytes, ext: str) -> tuple:
+    """Optimiza fotos a máximo 1280px (JPEG calidad 80) para almacenamiento rápido y liviano en PostgreSQL."""
+    import io
+    try:
+        from PIL import Image, ImageOps
+        img = Image.open(io.BytesIO(raw_bytes))
+        img = ImageOps.exif_transpose(img)
+        if img.mode in ("RGBA", "LA", "P"):
+            bg = Image.new("RGB", img.size, (255, 255, 255))
+            if img.mode == "P":
+                img = img.convert("RGBA")
+            bg.paste(img, mask=img.split()[-1] if img.mode in ("RGBA", "LA") else None)
+            img = bg
+        elif img.mode != "RGB":
+            img = img.convert("RGB")
+        img.thumbnail((1280, 1280), Image.Resampling.LANCZOS)
+        out = io.BytesIO()
+        img.save(out, format="JPEG", quality=80, optimize=True)
+        return out.getvalue(), "image/jpeg"
+    except Exception:
+        ctype = "image/png" if ext == ".png" else ("image/webp" if ext == ".webp" else "image/jpeg")
+        return raw_bytes, ctype
+
+
+def _persist_media_file(db: Session, filename: str, content_type: str, data: bytes) -> None:
+    """Guarda el archivo tanto en disco local como en la tabla media_files (nube PostgreSQL)."""
+    try:
+        existing = db.query(MediaFile).filter(MediaFile.filename == filename).first()
+        if existing:
+            existing.content_type = content_type
+            existing.data = data
+        else:
+            db.add(MediaFile(filename=filename, content_type=content_type, data=data))
+        db.commit()
+    except Exception as e:
+        db.rollback()
+        logger.warning(f"No se pudo persistir {filename} en media_files: {e}")
+
+
+@app.get("/uploads/{filename}")
+def serve_uploaded_media(filename: str, db: Session = Depends(get_db)):
+    """Sirve fotos subidas desde disco local o directamente desde PostgreSQL (nube persistente)."""
+    safe_name = Path(filename).name
+    local_path = UPLOADS_DIR / safe_name
+    if local_path.is_file():
+        return FileResponse(
+            str(local_path),
+            headers={"Cache-Control": "public, max-age=31536000"},
+        )
+    row = db.query(MediaFile).filter(MediaFile.filename == safe_name).first()
+    if row and row.data:
+        try:
+            with open(local_path, "wb") as f:
+                f.write(row.data)
+        except Exception:
+            pass
+        return Response(
+            content=row.data,
+            media_type=row.content_type or "image/jpeg",
+            headers={"Cache-Control": "public, max-age=31536000"},
+        )
+    raise HTTPException(status_code=404, detail="Imagen no encontrada")
 
 
 @app.get("/")
@@ -3235,8 +3299,8 @@ def get_marketplace_listing_detail(listing_id: int, request: Request, db: Sessio
 
 
 @app.post("/api/marketplace/upload-photo")
-async def upload_marketplace_photo(file: UploadFile = File(...)):
-    """Sube una foto de vehículo/anuncio desde la tienda pública o admin (hasta 15 MB, formatos de imagen)."""
+async def upload_marketplace_photo(file: UploadFile = File(...), db: Session = Depends(get_db)):
+    """Sube una foto de vehículo/anuncio (hasta 15 MB) y la guarda de forma persistente en la nube (PostgreSQL) y disco."""
     if not file.filename:
         raise HTTPException(status_code=400, detail="Archivo inválido")
     allowed_ext = {".jpg", ".jpeg", ".png", ".webp", ".jfif", ".gif", ".bmp", ".avif"}
@@ -3254,13 +3318,15 @@ async def upload_marketplace_photo(file: UploadFile = File(...)):
     if len(content) > 15 * 1024 * 1024:
         raise HTTPException(status_code=400, detail="La imagen supera el límite de 15 MB")
 
-    if ext == ".jfif":
-        ext = ".jpg"
+    optimized_bytes, final_ctype = _compress_image_bytes(content, ext)
+    final_ext = ".jpg" if final_ctype == "image/jpeg" else (".png" if final_ctype == "image/png" else ".webp")
 
-    safe_name = f"mkt_{uuid.uuid4().hex[:12]}{ext}"
+    safe_name = f"mkt_{uuid.uuid4().hex[:12]}{final_ext}"
     dest = UPLOADS_DIR / safe_name
     with open(dest, "wb") as f:
-        f.write(content)
+        f.write(optimized_bytes)
+
+    _persist_media_file(db, safe_name, final_ctype, optimized_bytes)
 
     return {"status": "ok", "url": f"/uploads/{safe_name}", "filename": safe_name}
 

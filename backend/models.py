@@ -1,6 +1,6 @@
 from datetime import datetime
 from typing import Optional, List, Dict, Any
-from sqlalchemy import Column, Integer, String, Float, DateTime, Text, ForeignKey
+from sqlalchemy import Column, Integer, String, Float, DateTime, Text, ForeignKey, LargeBinary
 from sqlalchemy.orm import relationship
 from pydantic import BaseModel, Field
 from backend.database import Base
@@ -207,6 +207,16 @@ class TarifaEnvio(Base):
     tiempo_entrega = Column(String(100), default="24 a 48 hrs", nullable=False)
     activo = Column(Integer, default=1, nullable=False)
     notas = Column(Text, nullable=True)
+
+
+class MediaFile(Base):
+    """Almacén persistente de fotos en PostgreSQL/SQLite para que sobrevivan reinicios en Render."""
+    __tablename__ = "media_files"
+
+    filename = Column(String(255), primary_key=True, index=True)
+    content_type = Column(String(100), default="image/jpeg", nullable=False)
+    data = Column(LargeBinary, nullable=False)
+    fecha_creacion = Column(DateTime, default=datetime.utcnow, nullable=False)
 
 
 # ==========================================
