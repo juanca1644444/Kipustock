@@ -119,41 +119,49 @@ def _fetch_product_thumbnails(query: str, count: int = 10) -> List[str]:
 
 def _fetch_live_web_snippets(query: str, max_results: int = 10) -> List[Dict[str, str]]:
     """
-    Fallback rápido y confiable de búsqueda web en vivo ($0, sin Playwright) usando el feed RSS
-    público de Bing cuando la cuota gratuita de Gemini/Google Grounding devuelve 429.
+    Fallback rápido y confiable de búsqueda web en vivo ($0, sin Playwright).
+    Prueba Bing RSS primero y, si un servidor en la nube (Render) recibe 0 ítems,
+    cae automáticamente a Google News RSS Perú.
     """
     import httpx
     import xml.etree.ElementTree as ET
     from urllib.parse import quote_plus
 
     q = f"{query} Peru" if "peru" not in query.lower() and "perú" not in query.lower() else query
-    url = f"https://www.bing.com/search?q={quote_plus(q)}&format=rss"
     headers = {
         "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
         "Accept-Language": "es-PE,es;q=0.9",
     }
-    results: List[Dict[str, str]] = []
-    try:
-        with httpx.Client(timeout=12.0, follow_redirects=True) as client:
-            r = client.get(url, headers=headers)
-            if r.status_code != 200:
-                return []
-            root = ET.fromstring(r.text)
-            for item in root.findall(".//item")[:max_results]:
-                title = (item.findtext("title") or "").strip()
-                href = (item.findtext("link") or "").strip()
-                snippet = (item.findtext("description") or "").strip()
-                if not title or not (href.startswith("http://") or href.startswith("https://")):
+    rss_urls = [
+        f"https://www.bing.com/search?q={quote_plus(q)}&format=rss",
+        f"https://news.google.com/rss/search?q={quote_plus(q)}&hl=es-419&gl=PE&ceid=PE:es-419",
+    ]
+
+    for url in rss_urls:
+        results: List[Dict[str, str]] = []
+        try:
+            with httpx.Client(timeout=10.0, follow_redirects=True) as client:
+                r = client.get(url, headers=headers)
+                if r.status_code != 200 or "<item" not in r.text.lower():
                     continue
-                results.append({
-                    "title": title,
-                    "url": href,
-                    "domain": _extract_domain(href),
-                    "snippet": snippet,
-                })
-    except Exception as e:
-        logger.warning(f"Fallback web search (Bing RSS) falló: {e}")
-    return results
+                root = ET.fromstring(r.text)
+                for item in root.findall(".//item")[:max_results]:
+                    title = (item.findtext("title") or "").strip()
+                    href = (item.findtext("link") or "").strip()
+                    snippet = re.sub(r"<[^>]+>", " ", (item.findtext("description") or "")).strip()
+                    if not title or not (href.startswith("http://") or href.startswith("https://")):
+                        continue
+                    results.append({
+                        "title": title,
+                        "url": href,
+                        "domain": _extract_domain(href),
+                        "snippet": snippet[:220],
+                    })
+            if results:
+                return results
+        except Exception as e:
+            logger.warning(f"Fallback RSS ({url[:35]}) falló: {e}")
+    return []
 
 
 def _extract_price_from_text(text: str) -> tuple:
@@ -441,18 +449,35 @@ Reglas estrictas:
                 }
 
     if not raw_text:
+        from urllib.parse import quote_plus
+        q_enc = quote_plus(clean_query)
+        q_pe = quote_plus(f"{clean_query} precio Peru")
+        is_quota = "429" in last_error or "RESOURCE_EXHAUSTED" in last_error
+        friendly_msg = (
+            "⏳ Tu clave gratuita de Google Gemini alcanzó temporalmente su límite de consultas por minuto/día (429).\n"
+            "• Espera 1 minuto y vuelve a intentar, o abre directamente el **Modo IA de Google** o los portales de Perú abajo.\n"
+            "• Cuando encuentres el producto en cualquiera de estos enlaces, copia el link y pégalo en **🔗 Extraer Producto** para pasarlo en 1 clic a tu stock o Bajo Pedido."
+            if is_quota
+            else f"⚠️ Google IA no respondió en este momento. Usa los accesos directos de abajo para ver precios en vivo de \"{clean_query}\"."
+        )
+        direct_sources = [
+            {"title": f"✨ Modo IA de Google: {clean_query}", "url": f"https://www.google.com/search?udm=50&q={q_pe}", "domain": "google.com"},
+            {"title": f"🛒 Google Shopping Perú: {clean_query}", "url": f"https://www.google.com/search?tbm=shop&q={q_pe}", "domain": "google.com"},
+            {"title": f"📦 Mercado Libre Perú: {clean_query}", "url": f"https://listado.mercadolibre.com.pe/{q_enc}", "domain": "mercadolibre.com.pe"},
+            {"title": f"🛍️ Falabella Perú: {clean_query}", "url": f"https://www.falabella.com.pe/falabella-pe/search?Ntt={q_enc}", "domain": "falabella.com.pe"},
+            {"title": f"🚗 NeoAuto Perú: {clean_query}", "url": f"https://neoauto.com/venta-de-autos-usados?q={q_enc}", "domain": "neoauto.com"},
+        ]
         return {
             "resultados": [],
-            "google_ai_answer": f"❌ No se pudo completar la búsqueda con Google IA en este momento ({last_error or 'sin respuesta'}).",
-            "google_sources": [],
-            "search_queries_used": [],
+            "google_ai_answer": friendly_msg,
+            "google_sources": direct_sources,
+            "search_queries_used": [clean_query],
             "price_summary": None,
             "alerta_inventario": _check_inventory_match(db, clean_query),
             "estado_tiendas": [],
             "response_time_ms": int((time.perf_counter() - t0) * 1000),
-            "ai_status": "error",
-            "ai_message": last_error or "Error de Gemini",
-            "error_detail": last_error,
+            "ai_status": "quota" if is_quota else "error",
+            "ai_message": "Límite temporal de Gemini gratuito (espera 1 min o usa los enlaces directos)" if is_quota else "Aviso Google IA",
         }
 
     # Separar texto de respuesta IA (Parte 1) del bloque JSON (Parte 2)
