@@ -1801,7 +1801,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
       card.innerHTML = `
         <div class="card-top-thumb">
-          <img src="${cardImg}" alt="${item.nombre}" loading="lazy" onerror="this.onerror=null; this.src='${NEUTRAL_PLACEHOLDER}'" />
+          <img src="${cardImg}" alt="${item.nombre}" loading="lazy" referrerpolicy="no-referrer" onerror="this.onerror=null; this.src='${NEUTRAL_PLACEHOLDER}'" />
           <span class="card-site-badge ${getSiteBadgeClass(item.sitio)}">${item.sitio}</span>
           <span class="card-margin-badge">+${item.margen_porcentaje.toFixed(1)}%</span>
         </div>

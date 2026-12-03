@@ -81,6 +81,30 @@ def _check_inventory_match(db: Optional[Session], query: str) -> Optional[Dict[s
     return None
 
 
+def _normalize_image_url(image_filename: Optional[str]) -> str:
+    """Normaliza la ruta de imagen subida evitando doble prefijo /uploads//uploads/..."""
+    if not image_filename:
+        return ""
+    s = str(image_filename).strip()
+    if s.startswith("http://") or s.startswith("https://") or s.startswith("/uploads/") or s.startswith("/product_images/"):
+        return s
+    return f"/uploads/{s}"
+
+
+def _build_item_thumbnail(titulo: str, fallback_thumbs: List[str], idx: int, uploaded_url: str = "") -> str:
+    """Garantiza una imagen real para cada tarjeta (miniatura exacta por título o foto subida)."""
+    from urllib.parse import quote_plus
+    if 0 <= idx < len(fallback_thumbs) and fallback_thumbs[idx]:
+        return fallback_thumbs[idx]
+    clean_t = re.sub(r"[^a-zA-Z0-9áéíóúÁÉÍÓÚñÑ\s\-]", " ", (titulo or "")).strip()
+    words = [w for w in clean_t.split() if len(w) >= 2][:6]
+    if words:
+        return f"https://tse1.mm.bing.net/th?q={quote_plus(' '.join(words))}&w=360&h=360&c=7&rs=1&p=0"
+    if uploaded_url:
+        return uploaded_url
+    return ""
+
+
 def _fetch_product_thumbnails(query: str, count: int = 10) -> List[str]:
     """Obtiene miniaturas reales del producto/vehículo vía Bing Images (ligero, sin Playwright)."""
     import httpx
@@ -373,7 +397,8 @@ Reglas estrictas:
             # Si incluso Gemini estándar está en 429, construir respuesta limpia con los resultados web reales
             if not raw_text:
                 comm_pct = float(commission_percent if commission_percent is not None else 12.0)
-                thumbs = [] if image_filename else _fetch_product_thumbnails(clean_query, count=len(web_hits))
+                uploaded_url = _normalize_image_url(image_filename)
+                thumbs = _fetch_product_thumbnails(clean_query, count=len(web_hits))
                 fallback_items = []
                 prices_found = []
                 detected_curr = "PEN"
@@ -386,7 +411,7 @@ Reglas estrictas:
                     com_m = round(venta_sug * (comm_pct / 100.0), 2)
                     gan = round(venta_sug - price_val - com_m, 2) if price_val > 0 else 0.0
                     marg = round((gan / price_val) * 100.0, 1) if price_val > 0 else 0.0
-                    foto_local = f"/uploads/{image_filename}" if image_filename else (thumbs[idx_w % len(thumbs)] if thumbs else "")
+                    foto_local = _build_item_thumbnail(h["title"], thumbs, idx_w, uploaded_url)
                     fallback_items.append({
                         "id": f"web_{len(fallback_items) + 1}_{int(time.time())}",
                         "nombre": h["title"],
@@ -497,7 +522,8 @@ Reglas estrictas:
     resultados: List[Dict[str, Any]] = []
     raw_items = parsed.get("items") if isinstance(parsed.get("items"), list) else []
     comm_pct = float(commission_percent if commission_percent is not None else 12.0)
-    thumbs = [] if image_filename else _fetch_product_thumbnails(clean_query, count=max(6, len(raw_items)))
+    uploaded_url = _normalize_image_url(image_filename)
+    thumbs = _fetch_product_thumbnails(clean_query, count=max(6, len(raw_items)))
 
     # Construir URL directa y exacta para cada producto/tienda (NUNCA asignar un enlace aleatorio ajeno)
     def _build_exact_store_url(tienda_name: str, product_title: str) -> str:
@@ -577,7 +603,7 @@ Reglas estrictas:
             item_url = _build_exact_store_url(tienda, titulo)
 
         item_id = f"gai_{idx + 1}_{int(time.time())}"
-        foto_local = f"/uploads/{image_filename}" if image_filename else (thumbs[idx % len(thumbs)] if thumbs else "")
+        foto_local = _build_item_thumbnail(titulo, thumbs, idx, uploaded_url)
         resumen_txt = str(it.get("resumen") or "").strip()
         resultados.append({
             "id": item_id,
