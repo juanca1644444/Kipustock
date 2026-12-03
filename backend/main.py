@@ -564,6 +564,14 @@ def serve_uploaded_media(filename: str, db: Session = Depends(get_db)):
     raise HTTPException(status_code=404, detail="Imagen no encontrada")
 
 
+@app.get("/favicon.ico", include_in_schema=False)
+def serve_favicon():
+    fav = FRONTEND_DIR / "favicon.png"
+    if fav.exists():
+        return FileResponse(str(fav), media_type="image/png", headers={"Cache-Control": "public, max-age=86400"})
+    raise HTTPException(status_code=404)
+
+
 @app.get("/")
 def serve_index():
     """Sirve la interfaz web principal."""
@@ -3959,7 +3967,7 @@ def serve_opengraph_listing_page(listing_id: int, request: Request, db: Session 
     elif img_path.startswith("/"):
         og_image = html.escape(f"{base_url}{img_path}")
     else:
-        og_image = ""
+        og_image = html.escape(f"{base_url}/static/logo-kipustock.jpg")
 
     og_url = html.escape(f"{base_url}/anuncio/{listing_id}")
     image_meta = f'<meta property="og:image" content="{og_image}">' if og_image else ""
