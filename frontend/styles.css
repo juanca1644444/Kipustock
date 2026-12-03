@@ -4389,3 +4389,65 @@ select.form-control,
   color: var(--text-main);
 }
 
+
+
+/* ============================================================
+   PULIDO EJECUTIVO DEL PANEL ADMIN (SIN BARRA GRIS GRUESA EN PESTAÑAS)
+   ============================================================ */
+
+.header-container,
+.nav-tabs,
+.main-container {
+  max-width: 1420px !important;
+}
+
+.app-header {
+  background: linear-gradient(180deg, #0b1120 0%, #0f172a 100%) !important;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.12);
+}
+
+.nav-tabs-wrapper {
+  background: rgba(15, 23, 42, 0.96) !important;
+  backdrop-filter: blur(12px);
+}
+
+.nav-tabs {
+  gap: 0.25rem !important;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(100, 116, 139, 0.4) transparent;
+}
+.nav-tabs::-webkit-scrollbar {
+  height: 4px;
+}
+.nav-tabs::-webkit-scrollbar-track {
+  background: transparent;
+}
+.nav-tabs::-webkit-scrollbar-thumb {
+  background: rgba(100, 116, 139, 0.4);
+  border-radius: 999px;
+}
+
+.nav-tab {
+  white-space: nowrap;
+  padding: 0.72rem 0.82rem !important;
+  font-size: 0.81rem !important;
+  transition: color 0.18s ease, background 0.18s ease, border-color 0.18s ease !important;
+}
+.nav-tab:hover {
+  color: #f8fafc !important;
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.card,
+.search-panel-card,
+.watchlist-panel-card,
+.inventory-list-card {
+  border-radius: 16px !important;
+  box-shadow: 0 4px 20px rgba(15, 23, 42, 0.05) !important;
+}
+
+@media (max-width: 960px) {
+  #tab-marketplace > div[style*="grid-template-columns"] {
+    grid-template-columns: 1fr !important;
+  }
+}

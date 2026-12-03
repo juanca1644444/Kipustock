@@ -1989,3 +1989,156 @@ body {
   min-width: 34px !important;
   border-radius: 8px !important;
 }
+
+
+/* ============================================================
+   PULIDO PREMIUM PRO (GLASSMORPHISM, ALINEACIÓN PERFECTA, SCROLLBARS FINOS)
+   ============================================================ */
+
+body {
+  background-color: #070b14 !important;
+  background-image:
+    radial-gradient(1100px 380px at 50% -110px, rgba(37, 99, 235, 0.18), transparent 70%),
+    radial-gradient(800px 320px at 88% 8%, rgba(16, 185, 129, 0.08), transparent 65%);
+  background-attachment: fixed;
+}
+
+/* Scrollbars elegantes y discretos en toda la tienda */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 5px;
+}
+::-webkit-scrollbar-track {
+  background: rgba(15, 23, 42, 0.5);
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(100, 116, 139, 0.45);
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(56, 189, 248, 0.65);
+}
+
+/* Cabecera alineada al ancho total de la grilla (1440px) con efecto cristal */
+.store-header {
+  background: rgba(11, 17, 30, 0.84) !important;
+  backdrop-filter: blur(18px) saturate(160%) !important;
+  -webkit-backdrop-filter: blur(18px) saturate(160%) !important;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.14) !important;
+  box-shadow: 0 8px 28px rgba(2, 6, 23, 0.38);
+}
+.store-header-inner {
+  max-width: 1440px !important;
+  padding: 0.72rem 1.25rem !important;
+}
+.header-search input {
+  background: rgba(15, 23, 42, 0.85) !important;
+  border: 1px solid rgba(148, 163, 184, 0.22) !important;
+  border-radius: 999px !important;
+  height: 38px;
+}
+.header-search input:focus {
+  border-color: #38bdf8 !important;
+  box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.18) !important;
+}
+
+/* Franja superior ultra limpia */
+.store-banner-compact {
+  background: linear-gradient(90deg, rgba(15, 23, 42, 0.72), rgba(30, 41, 59, 0.52)) !important;
+  backdrop-filter: blur(8px);
+}
+
+/* Píldoras de categoría refinadas */
+.mkt-categories-bar {
+  background: rgba(15, 23, 42, 0.62) !important;
+  border: 1px solid rgba(148, 163, 184, 0.14) !important;
+  border-radius: 999px !important;
+  padding: 0.35rem 0.45rem !important;
+}
+.mkt-cat-pill {
+  transition: transform 0.16s ease, background 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease !important;
+}
+
+/* Tarjetas con altura uniforme, fotos completas y botones siempre alineados abajo */
+.product-card {
+  display: flex !important;
+  flex-direction: column !important;
+  background: linear-gradient(180deg, #121b2d 0%, #0d1424 100%) !important;
+  border: 1px solid rgba(148, 163, 184, 0.16) !important;
+  box-shadow: 0 6px 18px rgba(2, 6, 23, 0.28);
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s ease, border-color 0.22s ease !important;
+}
+.product-card:hover {
+  transform: translateY(-4px) !important;
+  border-color: rgba(56, 189, 248, 0.45) !important;
+  box-shadow: 0 16px 34px rgba(2, 6, 23, 0.52), 0 0 0 1px rgba(56, 189, 248, 0.14) !important;
+}
+
+/* Productos retail: mostrar foto íntegra sin recortar bordes en fondo blanco limpio */
+.product-card:not(.vehicle-card) .product-img-box {
+  background: #ffffff !important;
+  padding: 10px !important;
+}
+.product-card:not(.vehicle-card) .product-img {
+  object-fit: contain !important;
+}
+
+/* Autos: foto de escena completa borde a borde */
+.vehicle-card .product-img-box {
+  background: #0b1220 !important;
+  padding: 0 !important;
+}
+.vehicle-card .product-img {
+  object-fit: cover !important;
+}
+
+.product-info-box {
+  display: flex !important;
+  flex-direction: column !important;
+  flex: 1 1 auto !important;
+  padding: 0.75rem 0.85rem 0.85rem !important;
+}
+.product-title {
+  color: #f1f5f9 !important;
+  font-weight: 600 !important;
+  letter-spacing: -0.01em;
+  margin-bottom: 0.35rem !important;
+}
+.price-num {
+  letter-spacing: -0.02em;
+  font-weight: 800 !important;
+}
+.product-actions-row {
+  margin-top: auto !important;
+  padding-top: 0.35rem;
+}
+.btn-add-cart,
+.btn-veh-detail {
+  background: linear-gradient(135deg, #2563eb, #1d4ed8) !important;
+  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.28);
+  transition: filter 0.16s ease, transform 0.16s ease !important;
+}
+.btn-add-cart:hover,
+.btn-veh-detail:hover {
+  filter: brightness(1.1);
+  transform: translateY(-1px);
+}
+
+@media (max-width: 720px) {
+  .store-header-inner {
+    flex-wrap: wrap;
+    gap: 0.55rem !important;
+  }
+  .header-search {
+    order: 3;
+    max-width: 100% !important;
+    flex: 1 1 100%;
+  }
+  .products-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 0.65rem !important;
+  }
+  .product-img-box {
+    height: 170px !important;
+  }
+}
