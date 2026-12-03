@@ -164,7 +164,7 @@ def _fetch_live_web_snippets(query: str, max_results: int = 10) -> List[Dict[str
     for url in rss_urls:
         results: List[Dict[str, str]] = []
         try:
-            with httpx.Client(timeout=10.0, follow_redirects=True) as client:
+            with httpx.Client(timeout=4.5, follow_redirects=True) as client:
                 r = client.get(url, headers=headers)
                 if r.status_code != 200 or "<item" not in r.text.lower():
                     continue
@@ -273,22 +273,36 @@ def search_with_google_ai(
     from google import genai
     from google.genai import types
 
-    client = genai.Client(api_key=api_key)
+    client = genai.Client(api_key=api_key, http_options={"timeout": 15000})
+
+    # Paso 1 (rápido, ~0.5-4s): Obtener fuentes web reales en vivo primero
+    web_hits = _fetch_live_web_snippets(clean_query, max_results=10)
+    grounding_sources: List[Dict[str, str]] = [
+        {"title": h["title"], "url": h["url"], "domain": h["domain"]}
+        for h in web_hits
+    ]
+    search_queries_used: List[str] = [clean_query]
+    snippets_ctx = "\n".join(
+        f"- {h['title']} ({h['domain']}): {h['snippet']} | URL: {h['url']}"
+        for h in web_hits
+    )
 
     prompt = f"""Eres el asistente de búsqueda e inteligencia comercial de KipuStock en Perú.
-Usa Google Search en vivo para investigar esta consulta en el mercado peruano (y referencias internacionales si aplica):
+Analiza esta consulta para el mercado peruano usando tu conocimiento y los resultados web reales adjuntos:
 
 Consulta: "{clean_query}"
+
+{('Resultados web reales encontrados ahora mismo:' + chr(10) + snippets_ctx) if snippets_ctx else ''}
 
 Responde en español con EXACTAMENTE estas dos partes:
 
 PARTE 1 — RESPUESTA GOOGLE IA (clara, concisa, en texto normal con viñetas):
 - Qué es el producto o vehículo buscado y sus características clave.
-- Rango de precios reales encontrados hoy en Perú (en Soles S/ o Dólares US$ si es un vehículo).
-- Dónde se encuentra más barato / mejores fuentes actuales.
+- Rango de precios reales en Perú (en Soles S/ o Dólares US$ si es un vehículo).
+- Dónde se encuentra más barato / mejores tiendas en Perú.
 - Recomendación práctica de precio de compra y precio sugerido de reventa para KipuStock.
 
-PARTE 2 — BLOQUE JSON ESTRUCTURADO (obligatorio, envuelto en ```json ... ```) con hasta 8 opciones reales encontradas en tu búsqueda:
+PARTE 2 — BLOQUE JSON ESTRUCTURADO (obligatorio, envuelto en ```json ... ```) con 5 a 6 opciones reales para Perú:
 ```json
 {{
   "moneda_principal": "PEN",
@@ -298,185 +312,126 @@ PARTE 2 — BLOQUE JSON ESTRUCTURADO (obligatorio, envuelto en ```json ... ```) 
   "precio_venta_recomendado": 0,
   "items": [
     {{
-      "titulo": "Nombre exacto del producto o vehículo encontrado",
-      "tienda": "Nombre de la tienda, portal o concesionario (ej. Mercado Libre, Falabella, NeoAuto, Sodimac, etc.)",
+      "titulo": "Nombre exacto del producto o vehículo",
+      "tienda": "Tienda o portal en Perú (ej. Mercado Libre Perú, Falabella Perú, Ripley Perú, Sodimac Perú, Promart, NeoAuto)",
       "precio_compra": 150.0,
       "moneda": "PEN",
       "precio_referencia_venta": 210.0,
-      "url": "https://enlace-real-si-aparece-en-resultados-o-vacio",
-      "resumen": "Breve detalle (ej. nuevo, año/km si es auto, envío gratis, garantía)"
+      "url": "",
+      "resumen": "Breve detalle (ej. envío 24-48h, nuevo, garantía)"
     }}
   ]
 }}
 ```
 Reglas estrictas:
-- Usa solo precios y datos reales de la búsqueda en Google; si no encuentras un precio exacto para un ítem, omítelo o indica el precio real de referencia encontrado.
 - Si el artículo es un auto/vehículo y los precios están en USD, pon `"moneda": "USD"` y `"moneda_principal": "USD"`.
-- No inventes URLs falsas; si no tienes la URL exacta, deja `"url": ""` (el sistema adjuntará automáticamente las fuentes verificadas de Google).
+- No inventes URLs falsas; deja `"url": ""` (el sistema construye automáticamente el enlace exacto de búsqueda en la tienda correspondiente).
 """
 
     raw_text = ""
     used_model = None
-    grounding_sources: List[Dict[str, str]] = []
-    search_queries_used: List[str] = []
     last_error = ""
 
-    for model_name in MODEL_CASCADE:
+    # Paso 2 (rápido, ~2-5s): Llamar directamente a gemini-3.5-flash-lite (evita cuelgues/429 de grounding)
+    fast_models = ["gemini-3.5-flash-lite", "gemini-3.8-flash"]
+    for model_name in fast_models:
         try:
             response = client.models.generate_content(
                 model=model_name,
                 contents=prompt,
-                config=types.GenerateContentConfig(
-                    tools=[types.Tool(google_search=types.GoogleSearch())],
-                    temperature=0.2,
-                ),
+                config=types.GenerateContentConfig(temperature=0.2),
             )
             raw_text = (response.text or "").strip()
-            used_model = model_name
-
-            # Extraer fuentes reales verificadas de Google Search Grounding
-            try:
-                cand = response.candidates[0] if response.candidates else None
-                gm = getattr(cand, "grounding_metadata", None) if cand else None
-                if gm:
-                    wsq = getattr(gm, "web_search_queries", None) or []
-                    search_queries_used = [str(q) for q in wsq if q]
-                    chunks = getattr(gm, "grounding_chunks", None) or []
-                    seen_urls = set()
-                    for ch in chunks:
-                        web = getattr(ch, "web", None)
-                        if not web:
-                            continue
-                        u = str(getattr(web, "uri", "") or "").strip()
-                        t = str(getattr(web, "title", "") or "").strip()
-                        if u and u not in seen_urls:
-                            seen_urls.add(u)
-                            grounding_sources.append({
-                                "title": t or _extract_domain(u),
-                                "url": u,
-                                "domain": _extract_domain(u),
-                            })
-            except Exception as e_gm:
-                logger.warning(f"No se pudo leer grounding_metadata: {e_gm}")
-
             if raw_text:
+                used_model = f"{model_name} + Web" if web_hits else model_name
                 break
         except Exception as e:
             last_error = str(e)
             logger.warning(f"Modelo {model_name} falló en Google AI Search: {e}")
             continue
 
-    # Tier 2: Si Grounding dio 429/error, usar búsqueda web en vivo + análisis IA (sin grounding) o resumen estructurado
-    if not raw_text:
-        web_hits = _fetch_live_web_snippets(clean_query, max_results=10)
-        if web_hits:
-            grounding_sources = [
-                {"title": h["title"], "url": h["url"], "domain": h["domain"]}
-                for h in web_hits
-            ]
-            snippets_ctx = "\n".join(
-                f"- {h['title']} ({h['domain']}): {h['snippet']} | URL: {h['url']}"
-                for h in web_hits
-            )
-            # Intentar resumir con Gemini sin grounding tool (usa cuota estándar)
-            for model_name in MODEL_CASCADE:
-                try:
-                    r2 = client.models.generate_content(
-                        model=model_name,
-                        contents=f"{prompt}\n\nResultados web reales encontrados ahora mismo:\n{snippets_ctx}",
-                        config=types.GenerateContentConfig(temperature=0.2),
-                    )
-                    if r2.text and r2.text.strip():
-                        raw_text = r2.text.strip()
-                        used_model = f"{model_name} + Web"
-                        break
-                except Exception as e2:
-                    last_error = str(e2)
-                    continue
+    # Paso 3 (Respaldo instantáneo si Gemini está en 429): construir respuesta con web_hits reales
+    if not raw_text and web_hits:
+        comm_pct = float(commission_percent if commission_percent is not None else 12.0)
+        uploaded_url = _normalize_image_url(image_filename)
+        fallback_items = []
+        prices_found = []
+        detected_curr = "PEN"
+        for idx_w, h in enumerate(web_hits):
+            price_val, mon = _extract_price_from_text(f"{h['title']} {h['snippet']}")
+            if price_val > 0:
+                prices_found.append(price_val)
+                detected_curr = mon
+            venta_sug = round(price_val * 1.2, 2) if price_val > 0 else 0.0
+            com_m = round(venta_sug * (comm_pct / 100.0), 2)
+            gan = round(venta_sug - price_val - com_m, 2) if price_val > 0 else 0.0
+            marg = round((gan / price_val) * 100.0, 1) if price_val > 0 else 0.0
+            foto_local = _build_item_thumbnail(h["title"], [], idx_w, uploaded_url)
+            fallback_items.append({
+                "id": f"web_{len(fallback_items) + 1}_{int(time.time())}",
+                "nombre": h["title"],
+                "titulo": h["title"],
+                "sitio": h["domain"],
+                "tienda": h["domain"],
+                "precio_compra": round(price_val, 2),
+                "precio_referencia_venta": venta_sug,
+                "comision_percent": comm_pct,
+                "costo_comision": com_m,
+                "comision_monto": com_m,
+                "margen_neto": gan,
+                "ganancia_neta": gan,
+                "margen_porcentaje": marg,
+                "margen_neto_porcentaje": marg,
+                "moneda": mon,
+                "envio": "Envío / Recojo en tienda",
+                "calificacion": "Fuente Web Verificada",
+                "url": h["url"],
+                "url_compra": h["url"],
+                "sitio_url": h["url"],
+                "foto_url": foto_local,
+                "imagen_url": foto_local,
+                "resumen": h["snippet"],
+                "es_oportunidad": gan > 0,
+                "fuente": "Búsqueda Web en Vivo",
+            })
 
-            # Si incluso Gemini estándar está en 429, construir respuesta limpia con los resultados web reales
-            if not raw_text:
-                comm_pct = float(commission_percent if commission_percent is not None else 12.0)
-                uploaded_url = _normalize_image_url(image_filename)
-                thumbs = _fetch_product_thumbnails(clean_query, count=len(web_hits))
-                fallback_items = []
-                prices_found = []
-                detected_curr = "PEN"
-                for idx_w, h in enumerate(web_hits):
-                    price_val, mon = _extract_price_from_text(f"{h['title']} {h['snippet']}")
-                    if price_val > 0:
-                        prices_found.append(price_val)
-                        detected_curr = mon
-                    venta_sug = round(price_val * 1.2, 2) if price_val > 0 else 0.0
-                    com_m = round(venta_sug * (comm_pct / 100.0), 2)
-                    gan = round(venta_sug - price_val - com_m, 2) if price_val > 0 else 0.0
-                    marg = round((gan / price_val) * 100.0, 1) if price_val > 0 else 0.0
-                    foto_local = _build_item_thumbnail(h["title"], thumbs, idx_w, uploaded_url)
-                    fallback_items.append({
-                        "id": f"web_{len(fallback_items) + 1}_{int(time.time())}",
-                        "nombre": h["title"],
-                        "titulo": h["title"],
-                        "sitio": h["domain"],
-                        "tienda": h["domain"],
-                        "precio_compra": round(price_val, 2),
-                        "precio_referencia_venta": venta_sug,
-                        "comision_percent": comm_pct,
-                        "costo_comision": com_m,
-                        "comision_monto": com_m,
-                        "margen_neto": gan,
-                        "ganancia_neta": gan,
-                        "margen_porcentaje": marg,
-                        "margen_neto_porcentaje": marg,
-                        "moneda": mon,
-                        "envio": "Envío / Recojo en tienda",
-                        "calificacion": "Fuente Web Verificada",
-                        "url": h["url"],
-                        "url_compra": h["url"],
-                        "sitio_url": h["url"],
-                        "foto_url": foto_local,
-                        "imagen_url": foto_local,
-                        "resumen": h["snippet"],
-                        "es_oportunidad": gan > 0,
-                        "fuente": "Búsqueda Web en Vivo",
-                    })
+        price_summary = None
+        summary_line = f"Se encontraron {len(web_hits)} resultados reales en la web para \"{clean_query}\"."
+        if prices_found:
+            sym = "US$" if detected_curr == "USD" else "S/"
+            p_min = round(min(prices_found), 2)
+            p_avg = round(sum(prices_found) / len(prices_found), 2)
+            p_max = round(max(prices_found), 2)
+            price_summary = {
+                "moneda": detected_curr,
+                "minimo": p_min,
+                "promedio": p_avg,
+                "maximo": p_max,
+                "venta_recomendada": round(p_avg * 1.15, 2),
+            }
+            summary_line += f"\n• Rango de precios detectados: {sym} {p_min:,.0f} a {sym} {p_max:,.0f} (promedio {sym} {p_avg:,.0f})."
+        summary_line += "\n• Nota: tu clave gratuita de Gemini alcanzó temporalmente su límite (429); te mostramos los resultados web reales y el acceso al Modo IA de Google."
 
-                price_summary = None
-                summary_line = f"Se encontraron {len(web_hits)} resultados reales en la web para \"{clean_query}\"."
-                if prices_found:
-                    sym = "US$" if detected_curr == "USD" else "S/"
-                    p_min = round(min(prices_found), 2)
-                    p_avg = round(sum(prices_found) / len(prices_found), 2)
-                    p_max = round(max(prices_found), 2)
-                    price_summary = {
-                        "moneda": detected_curr,
-                        "minimo": p_min,
-                        "promedio": p_avg,
-                        "maximo": p_max,
-                        "venta_recomendada": round(p_avg * 1.15, 2),
-                    }
-                    summary_line += f"\n• Rango de precios detectados: {sym} {p_min:,.0f} a {sym} {p_max:,.0f} (promedio {sym} {p_avg:,.0f})."
-                summary_line += "\n• Nota: tu API Key gratuita de Gemini alcanzó su límite temporal (429), así que te mostramos los resultados web reales en vivo y el acceso directo al Modo IA de Google."
-
-                return {
-                    "resultados": fallback_items,
-                    "google_ai_answer": summary_line,
-                    "google_sources": grounding_sources,
-                    "search_queries_used": [clean_query],
-                    "price_summary": price_summary,
-                    "alerta_inventario": _check_inventory_match(db, clean_query),
-                    "estado_tiendas": [
-                        {
-                            "tienda": "Búsqueda Web en Vivo",
-                            "estado": "ok",
-                            "cantidad": len(fallback_items),
-                            "fuentes": len(grounding_sources),
-                        }
-                    ],
-                    "response_time_ms": int((time.perf_counter() - t0) * 1000),
-                    "from_cache": False,
-                    "ai_status": "ok",
-                    "ai_message": f"Web en Vivo · {len(grounding_sources)} fuentes (cuota Gemini 429)",
+        return {
+            "resultados": fallback_items,
+            "google_ai_answer": summary_line,
+            "google_sources": grounding_sources,
+            "search_queries_used": [clean_query],
+            "price_summary": price_summary,
+            "alerta_inventario": _check_inventory_match(db, clean_query),
+            "estado_tiendas": [
+                {
+                    "tienda": "Búsqueda Web en Vivo",
+                    "estado": "ok",
+                    "cantidad": len(fallback_items),
+                    "fuentes": len(grounding_sources),
                 }
+            ],
+            "response_time_ms": int((time.perf_counter() - t0) * 1000),
+            "from_cache": False,
+            "ai_status": "ok",
+            "ai_message": f"Web en Vivo · {len(grounding_sources)} fuentes (cuota Gemini 429)",
+        }
 
     if not raw_text:
         from urllib.parse import quote_plus
@@ -518,12 +473,12 @@ Reglas estrictas:
     if not ai_answer_clean:
         ai_answer_clean = raw_text.strip()
 
-    # Construir lista de resultados compatibles con KipuStock
+    # Construir lista de resultados compatibles con KipuStock (miniaturas instantáneas 0ms por título)
     resultados: List[Dict[str, Any]] = []
     raw_items = parsed.get("items") if isinstance(parsed.get("items"), list) else []
     comm_pct = float(commission_percent if commission_percent is not None else 12.0)
     uploaded_url = _normalize_image_url(image_filename)
-    thumbs = _fetch_product_thumbnails(clean_query, count=max(6, len(raw_items)))
+    thumbs: List[str] = []
 
     # Construir URL directa y exacta para cada producto/tienda (NUNCA asignar un enlace aleatorio ajeno)
     def _build_exact_store_url(tienda_name: str, product_title: str) -> str:
