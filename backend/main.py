@@ -1053,7 +1053,13 @@ async def import_product_from_url(payload: dict):
     from urllib.parse import urlparse, urljoin
     import httpx
     from bs4 import BeautifulSoup
-    from scraper.google_ai_search import _extract_price_from_text, _fetch_product_thumbnails
+    from scraper.google_ai_search import (
+        _extract_price_from_text,
+        _fetch_product_thumbnails,
+        _build_item_thumbnail,
+        _fetch_live_web_snippets,
+        _parse_json_block,
+    )
 
     raw_url = str(payload.get("url") or "").strip()
     if not (raw_url.startswith("http://") or raw_url.startswith("https://")):
@@ -1081,8 +1087,11 @@ async def import_product_from_url(payload: dict):
             return f"Producto de {tienda_name}"
         best = max(segs, key=len)
         best = re.sub(r"\.[a-zA-Z0-9]{2,5}$", "", best)
-        best = re.sub(r"[-_+]+", " ", best).strip()
-        return best[:120].title() or f"Producto de {tienda_name}"
+        best = re.sub(r"\b[gG]-\d{6,}\b", "", best)
+        best = re.sub(r"\b(?:sku|item|prod|id)[-_]?\d{4,}\b", "", best, flags=re.IGNORECASE)
+        best = re.sub(r"[-_+]+", " ", best)
+        best = re.sub(r"\s{2,}", " ", best).strip()
+        return best[:140].title() or f"Producto de {tienda_name}"
 
     nombre = ""
     foto_url = ""
@@ -1175,19 +1184,78 @@ async def import_product_from_url(payload: dict):
     except Exception as e:
         warning = f"No se pudo leer la página directamente ({str(e)[:80]}). Extrajimos el nombre del enlace para que ajustes el precio."
 
-    if not nombre:
-        nombre = _slug_title(parsed.path)
-    # Limpiar sufijos de sitio en título ("... | Falabella", "... - Mercado Libre")
-    nombre = re.sub(r"\s*[\|\-–]\s*(Falabella|Ripley|Sodimac|Promart|Mercado Libre|Amazon|AliExpress).*$", "", nombre, flags=re.IGNORECASE).strip()
+    slug_candidate = _slug_title(parsed.path)
+    # Limpiar sufijos de tienda ("... - Temu Peru", "... | Falabella", etc.) y códigos g-XXXX
+    store_suffix_re = r"\s*[\|\-–]\s*(Temu(?:\s*Per[uú])?|Falabella|Ripley|Sodimac|Promart|Oechsle|Plaza\s*Vea|Linio|Shein|Mercado\s*Libre|Amazon|AliExpress|NeoAuto).*$"
+    if nombre:
+        nombre = re.sub(store_suffix_re, "", nombre, flags=re.IGNORECASE)
+        nombre = re.sub(r"\s{2,}", " ", nombre).strip()
+    # Si el HTML era un cascarón antibot (ej. Temu truncado o "Temu" solo), preferir el slug completo de la URL
+    if not nombre or nombre.lower() in ("temu", "aliexpress", "mercado libre", "access denied", "just a moment...") or (len(slug_candidate) > len(nombre) + 12 and tienda_name.lower() in ("temu", "aliexpress", "shein")):
+        nombre = slug_candidate
+
+    # Si la página bloqueó el precio directo (ej. Temu/AliExpress JS-only), buscar en snippets web + estimar con Gemini
+    ai_estimated = False
+    if precio_compra <= 0:
+        snippets = await asyncio.to_thread(_fetch_live_web_snippets, f"{nombre} {tienda_name} precio Peru", 5)
+        for sn in snippets:
+            pv, pm = _extract_price_from_text(f"{sn['title']} {sn['snippet']}")
+            if pv > 0:
+                precio_compra = pv
+                moneda = pm
+                break
+
+    if precio_compra <= 0:
+        api_key = os.getenv("GEMINI_API_KEY", "").strip()
+        if api_key and api_key != "tu_api_key_gratuita_de_google_ai_studio":
+            def _ask_gemini_estimate():
+                from google import genai
+                from google.genai import types
+                cli = genai.Client(api_key=api_key, http_options={"timeout": 10000})
+                pr = (
+                    f"Producto importado desde enlace de {tienda_name} (URL: {raw_url}, nombre detectado: '{nombre}').\n"
+                    "Devuelve SOLO un JSON válido con el nombre comercial limpio en español, el costo estimado real hoy en esa tienda para Perú, "
+                    "el precio de reventa recomendado en Perú y una breve descripción comercial:\n"
+                    '```json\n{"nombre_limpio": "...", "moneda": "PEN", "costo_estimado": 45.0, "precio_venta_sugerido": 79.0, "descripcion": "..."}\n```'
+                )
+                resp_ai = cli.models.generate_content(
+                    model="gemini-3.5-flash-lite",
+                    contents=pr,
+                    config=types.GenerateContentConfig(temperature=0.2),
+                )
+                return _parse_json_block(resp_ai.text or "") or {}
+
+            try:
+                est = await asyncio.to_thread(_ask_gemini_estimate)
+                if est.get("nombre_limpio") and len(str(est["nombre_limpio"]).strip()) >= 6:
+                    nombre = str(est["nombre_limpio"]).strip()
+                if float(est.get("costo_estimado") or 0) > 0:
+                    precio_compra = float(est["costo_estimado"])
+                    ai_estimated = True
+                if est.get("moneda") in ("PEN", "USD"):
+                    moneda = est["moneda"]
+                if not descripcion and est.get("descripcion"):
+                    descripcion = str(est["descripcion"]).strip()
+                est_venta = float(est.get("precio_venta_sugerido") or 0)
+            except Exception as e_ai:
+                logger.warning(f"Estimación IA para URL falló: {e_ai}")
+                est_venta = 0.0
+        else:
+            est_venta = 0.0
+    else:
+        est_venta = 0.0
 
     if foto_url and foto_url.startswith("/"):
         foto_url = urljoin(raw_url, foto_url)
     if not foto_url:
-        thumbs = await asyncio.to_thread(_fetch_product_thumbnails, nombre, 2)
-        if thumbs:
-            foto_url = thumbs[0]
+        thumbs = await asyncio.to_thread(_fetch_product_thumbnails, nombre, 3)
+        foto_url = _build_item_thumbnail(nombre, thumbs, 0)
 
-    precio_venta_sug = round(precio_compra * 1.25, 2) if precio_compra > 0 else 0.0
+    precio_venta_sug = round(est_venta if est_venta > precio_compra else (precio_compra * 1.35 if tienda_name.lower() in ("temu", "aliexpress", "shein") else precio_compra * 1.25), 2) if precio_compra > 0 else 0.0
+    entrega_sug = "7 a 15 días (Importación)" if tienda_name.lower() in ("temu", "aliexpress", "shein", "amazon") else "24 a 48 hrs"
+
+    if ai_estimated and not warning:
+        warning = f"{tienda_name} oculta sus precios a lectura automática; la IA completó título, foto y precios referenciales (ajústalos al precio exacto que ves en tu pantalla)."
 
     return {
         "ok": True,
@@ -1198,6 +1266,7 @@ async def import_product_from_url(payload: dict):
         "moneda": moneda,
         "foto_url": foto_url or None,
         "url_compra": raw_url,
+        "tiempo_entrega_sugerido": entrega_sug,
         "descripcion": descripcion[:400] if descripcion else f"Importado desde {tienda_name}",
         "warning": warning,
     }

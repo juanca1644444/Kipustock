@@ -714,14 +714,20 @@
         const d = await r.json();
         if (!r.ok) throw new Error(d.detail || "No se pudo extraer el enlace");
 
-        const imgHtml = d.foto_url
-          ? `<img src="${esc(d.foto_url)}" alt="${esc(d.nombre)}" style="width:90px;height:90px;object-fit:cover;border-radius:10px;border:1px solid rgba(148,163,184,0.3);">`
-          : `<div style="width:90px;height:90px;border-radius:10px;background:#0f172a;display:flex;align-items:center;justify-content:center;font-size:2rem;">📦</div>`;
+        let currentFotoUrl = d.foto_url || "";
+        const renderThumbHtml = (u) =>
+          u
+            ? `<img id="impUrlThumbImg" src="${esc(u)}" referrerpolicy="no-referrer" alt="${esc(d.nombre)}" style="width:92px;height:92px;object-fit:cover;border-radius:10px;border:1px solid rgba(148,163,184,0.35);">`
+            : `<div id="impUrlThumbImg" style="width:92px;height:92px;border-radius:10px;background:#0f172a;display:flex;align-items:center;justify-content:center;font-size:2rem;">📦</div>`;
 
         previewBox.innerHTML = `
-          ${d.warning ? `<div style="font-size:0.78rem;color:#fbbf24;margin-bottom:8px;">⚠️ ${esc(d.warning)}</div>` : ""}
+          ${d.warning ? `<div style="font-size:0.78rem;color:#fbbf24;margin-bottom:8px;">💡 ${esc(d.warning)}</div>` : ""}
           <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:flex-start;">
-            ${imgHtml}
+            <div style="display:flex;flex-direction:column;align-items:center;gap:5px;">
+              <div id="impUrlThumbWrap">${renderThumbHtml(currentFotoUrl)}</div>
+              <input type="file" id="impUrlCustomPhotoInput" accept="image/*" style="display:none;">
+              <button type="button" class="btn btn-secondary btn-xs" id="btnImpChangePhoto" style="font-size:0.68rem;padding:2px 7px;">📷 Cambiar foto</button>
+            </div>
             <div style="flex:1;min-width:220px;display:grid;grid-template-columns:1fr 1fr;gap:8px;">
               <div style="grid-column:1 / -1;">
                 <label style="font-size:0.72rem;color:#94a3b8;">Nombre del Producto</label>
@@ -741,7 +747,7 @@
               </div>
               <div>
                 <label style="font-size:0.72rem;color:#94a3b8;">Tiempo de entrega</label>
-                <input type="text" id="impUrlEntrega" class="form-control form-control-sm" value="24 a 48 hrs">
+                <input type="text" id="impUrlEntrega" class="form-control form-control-sm" value="${esc(d.tiempo_entrega_sugerido || "24 a 48 hrs")}">
               </div>
             </div>
           </div>
@@ -752,6 +758,24 @@
           </div>
         `;
         previewBox.classList.remove("hidden");
+
+        const customPhotoInp = document.getElementById("impUrlCustomPhotoInput");
+        document.getElementById("btnImpChangePhoto")?.addEventListener("click", () => customPhotoInp?.click());
+        customPhotoInp?.addEventListener("change", async (ev) => {
+          const f = ev.target.files && ev.target.files[0];
+          if (!f) return;
+          const fd = new FormData();
+          fd.append("file", f);
+          const up = await fetch("/api/marketplace/upload-photo", { method: "POST", body: fd });
+          if (up.ok) {
+            const upData = await up.json();
+            if (upData.url) {
+              currentFotoUrl = upData.url;
+              const wrap = document.getElementById("impUrlThumbWrap");
+              if (wrap) wrap.innerHTML = renderThumbHtml(currentFotoUrl);
+            }
+          }
+        });
 
         document.getElementById("btnCloseImpUrl")?.addEventListener("click", () => {
           previewBox.classList.add("hidden");
@@ -770,7 +794,7 @@
                 tienda: document.getElementById("impUrlTienda").value.trim() || d.tienda,
                 precio_compra: Number(document.getElementById("impUrlCosto").value || 0),
                 precio_venta: Number(document.getElementById("impUrlVenta").value || 0),
-                foto_url: d.foto_url || null,
+                foto_url: currentFotoUrl || null,
                 url_compra: d.url_compra,
                 tiempo_entrega: document.getElementById("impUrlEntrega").value.trim() || "24 a 48 hrs",
                 notas: d.descripcion || `Importado desde ${d.url_compra}`,
@@ -799,11 +823,11 @@
           setV("prodPrice", Number(document.getElementById("impUrlVenta").value || 0).toFixed(2));
           setV("prodNotes", `Importado desde enlace: ${d.url_compra}\n${d.descripcion || ""}`.trim());
           const hiddenFoto = document.getElementById("prodPhotoUrl");
-          if (hiddenFoto && d.foto_url) hiddenFoto.value = d.foto_url;
+          if (hiddenFoto && currentFotoUrl) hiddenFoto.value = currentFotoUrl;
           const prevImg = document.getElementById("prodPhotoPreview");
           const prevWrap = document.getElementById("prodPhotoPreviewWrap");
-          if (prevImg && d.foto_url) {
-            prevImg.src = d.foto_url;
+          if (prevImg && currentFotoUrl) {
+            prevImg.src = currentFotoUrl;
             if (prevWrap) prevWrap.classList.remove("hidden");
           }
           previewBox.classList.add("hidden");
