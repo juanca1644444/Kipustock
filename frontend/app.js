@@ -1539,16 +1539,16 @@ document.addEventListener("DOMContentLoaded", () => {
       const items = Array.isArray(data && data.resultados) ? data.resultados : [];
       const pills = [];
       if (summary && Number(summary.minimo) > 0) {
-        pills.push(`<button type="button" class="gai-price-pill" data-price-bucket="minimo" title="Clic para ver los enlaces del precio mínimo" style="cursor:pointer;padding:6px 12px;border-radius:10px;background:rgba(16,185,129,0.14);border:1px solid rgba(16,185,129,0.45);font-size:0.8rem;color:#f8fafc;display:inline-flex;align-items:center;gap:5px;"><span style="color:#94a3b8;">Mínimo:</span><strong style="color:#34d399;">${sym} ${Number(summary.minimo).toLocaleString("es-PE")}</strong><span style="font-size:0.7rem;color:#34d399;">🔗▾</span></button>`);
+        pills.push(`<button type="button" class="gai-price-pill" data-price-bucket="minimo" title="Clic para ver los enlaces del precio mínimo" style="cursor:pointer;padding:6px 12px;border-radius:10px;background:var(--color-accent-soft);border:1px solid var(--color-accent);font-size:0.8rem;color:var(--color-ink);display:inline-flex;align-items:center;gap:5px;"><span style="color:var(--color-ink-2);">Mínimo:</span><strong style="color:var(--color-accent-deep);font-variant-numeric:tabular-nums;">${sym} ${Number(summary.minimo).toLocaleString("es-PE")}</strong></button>`);
       }
       if (summary && Number(summary.promedio) > 0) {
-        pills.push(`<button type="button" class="gai-price-pill" data-price-bucket="promedio" title="Clic para ver los enlaces del precio promedio" style="cursor:pointer;padding:6px 12px;border-radius:10px;background:rgba(56,189,248,0.14);border:1px solid rgba(56,189,248,0.45);font-size:0.8rem;color:#f8fafc;display:inline-flex;align-items:center;gap:5px;"><span style="color:#94a3b8;">Promedio:</span><strong style="color:#38bdf8;">${sym} ${Number(summary.promedio).toLocaleString("es-PE")}</strong><span style="font-size:0.7rem;color:#38bdf8;">🔗▾</span></button>`);
+        pills.push(`<button type="button" class="gai-price-pill" data-price-bucket="promedio" title="Clic para ver los enlaces del precio promedio" style="cursor:pointer;padding:6px 12px;border-radius:10px;background:var(--color-surface);border:1px solid var(--color-rule-strong);font-size:0.8rem;color:var(--color-ink);display:inline-flex;align-items:center;gap:5px;"><span style="color:var(--color-muted);">Promedio:</span><strong style="color:var(--color-ink);font-variant-numeric:tabular-nums;">${sym} ${Number(summary.promedio).toLocaleString("es-PE")}</strong></button>`);
       }
       if (summary && Number(summary.maximo) > 0) {
-        pills.push(`<button type="button" class="gai-price-pill" data-price-bucket="maximo" title="Clic para ver los enlaces del precio máximo" style="cursor:pointer;padding:6px 12px;border-radius:10px;background:rgba(148,163,184,0.14);border:1px solid rgba(148,163,184,0.4);font-size:0.8rem;color:#f8fafc;display:inline-flex;align-items:center;gap:5px;"><span style="color:#94a3b8;">Máximo:</span><strong style="color:#f8fafc;">${sym} ${Number(summary.maximo).toLocaleString("es-PE")}</strong><span style="font-size:0.7rem;color:#cbd5e1;">🔗▾</span></button>`);
+        pills.push(`<button type="button" class="gai-price-pill" data-price-bucket="maximo" title="Clic para ver los enlaces del precio máximo" style="cursor:pointer;padding:6px 12px;border-radius:10px;background:var(--color-surface);border:1px solid var(--color-rule-strong);font-size:0.8rem;color:var(--color-ink);display:inline-flex;align-items:center;gap:5px;"><span style="color:var(--color-muted);">Máximo:</span><strong style="color:var(--color-ink);font-variant-numeric:tabular-nums;">${sym} ${Number(summary.maximo).toLocaleString("es-PE")}</strong></button>`);
       }
       if (summary && Number(summary.venta_recomendada) > 0) {
-        pills.push(`<button type="button" class="gai-price-pill" data-price-bucket="venta" title="Clic para ver enlaces de referencia de venta" style="cursor:pointer;padding:6px 12px;border-radius:10px;background:rgba(245,158,11,0.16);border:1px solid rgba(245,158,11,0.45);font-size:0.8rem;color:#f8fafc;display:inline-flex;align-items:center;gap:5px;"><span style="color:#cbd5e1;">Venta sugerida:</span><strong style="color:#fbbf24;">${sym} ${Number(summary.venta_recomendada).toLocaleString("es-PE")}</strong><span style="font-size:0.7rem;color:#fbbf24;">🔗▾</span></button>`);
+        pills.push(`<button type="button" class="gai-price-pill" data-price-bucket="venta" title="Clic para ver enlaces de referencia de venta" style="cursor:pointer;padding:6px 12px;border-radius:10px;background:var(--color-paper-2);border:1px solid var(--color-accent);font-size:0.8rem;color:var(--color-ink);display:inline-flex;align-items:center;gap:5px;"><span style="color:var(--color-ink-2);">Venta sugerida:</span><strong style="color:var(--color-accent-deep);font-variant-numeric:tabular-nums;">${sym} ${Number(summary.venta_recomendada).toLocaleString("es-PE")}</strong></button>`);
       }
       summaryRow.innerHTML = pills.join("");
       summaryRow.style.display = pills.length ? "flex" : "none";
@@ -1570,17 +1570,17 @@ document.addEventListener("DOMContentLoaded", () => {
           let heading = "";
 
           if (bucket === "minimo") {
-            heading = `🟢 Dónde encontrar los precios más bajos (alrededor de ${sym} ${Number(summary.minimo).toLocaleString("es-PE")})`;
+            heading = `Opciones de menor precio (alrededor de ${sym} ${Number(summary.minimo).toLocaleString("es-PE")})`;
             chosen = [...priced].sort((a, b) => Number(a.precio_compra) - Number(b.precio_compra)).slice(0, 5);
           } else if (bucket === "maximo") {
-            heading = `⚪ Opciones tope de gama / precio máximo (hasta ${sym} ${Number(summary.maximo).toLocaleString("es-PE")})`;
+            heading = `Opciones tope de gama (hasta ${sym} ${Number(summary.maximo).toLocaleString("es-PE")})`;
             chosen = [...priced].sort((a, b) => Number(b.precio_compra) - Number(a.precio_compra)).slice(0, 5);
           } else if (bucket === "promedio") {
             const avg = Number(summary.promedio) || 0;
-            heading = `🔵 Opciones más cercanas al precio promedio (${sym} ${avg.toLocaleString("es-PE")})`;
+            heading = `Opciones cercanas al precio promedio (${sym} ${avg.toLocaleString("es-PE")})`;
             chosen = [...priced].sort((a, b) => Math.abs(Number(a.precio_compra) - avg) - Math.abs(Number(b.precio_compra) - avg)).slice(0, 5);
           } else {
-            heading = `🟡 Mejores oportunidades para vender alrededor de ${sym} ${Number(summary.venta_recomendada).toLocaleString("es-PE")}`;
+            heading = `Oportunidades de venta recomendadas (${sym} ${Number(summary.venta_recomendada).toLocaleString("es-PE")})`;
             chosen = [...priced].sort((a, b) => Number(b.ganancia_neta || 0) - Number(a.ganancia_neta || 0)).slice(0, 5);
           }
 
@@ -1591,9 +1591,9 @@ document.addEventListener("DOMContentLoaded", () => {
             const itemSym = (it.moneda === "USD") ? "US$" : "S/";
             const priceStr = `${itemSym} ${Number(it.precio_compra).toLocaleString("es-PE")}`;
             return `
-              <a href="${safeUrl}" target="_blank" rel="noopener noreferrer" style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:7px 10px;border-radius:8px;background:rgba(30,41,59,0.85);border:1px solid rgba(148,163,184,0.22);text-decoration:none;color:#f8fafc;font-size:0.82rem;">
-                <span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"><strong>${safeTitle}</strong> <span style="color:#94a3b8;">· ${safeStore}</span></span>
-                <span style="white-space:nowrap;color:#34d399;font-weight:700;">${priceStr} ↗</span>
+              <a href="${safeUrl}" target="_blank" rel="noopener noreferrer" style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:7px 10px;border-radius:8px;background:var(--color-paper);border:1px solid var(--color-rule);text-decoration:none;color:var(--color-ink);font-size:0.82rem;">
+                <span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"><strong>${safeTitle}</strong> <span style="color:var(--color-muted);">(${safeStore})</span></span>
+                <span style="white-space:nowrap;color:var(--color-accent-deep);font-weight:700;font-variant-numeric:tabular-nums;">${priceStr}</span>
               </a>`;
           });
 
@@ -1602,24 +1602,24 @@ document.addEventListener("DOMContentLoaded", () => {
             const safeTitle = String(s.title || s.domain || "Fuente").replace(/</g, "&lt;");
             const safeDomain = String(s.domain || "").replace(/</g, "&lt;");
             return `
-              <a href="${safeUrl}" target="_blank" rel="noopener noreferrer" style="display:inline-flex;align-items:center;gap:5px;padding:4px 9px;border-radius:999px;background:rgba(37,99,235,0.16);border:1px solid rgba(56,189,248,0.35);color:#93c5fd;text-decoration:none;font-size:0.76rem;font-weight:600;">
-                🔗 ${safeTitle} <span style="color:#64748b;font-weight:400;">(${safeDomain})</span>
+              <a href="${safeUrl}" target="_blank" rel="noopener noreferrer" style="display:inline-flex;align-items:center;gap:5px;padding:4px 9px;border-radius:999px;background:var(--color-paper);border:1px solid var(--color-rule-strong);color:var(--color-ink);text-decoration:none;font-size:0.76rem;font-weight:500;">
+                ${safeTitle} <span style="color:var(--color-muted);font-weight:400;">(${safeDomain})</span>
               </a>`;
           }).join("");
 
           const googleDirectUrl = `https://www.google.com/search?q=${encodeURIComponent((query || "") + " precio Peru")}`;
           linksDrawer.innerHTML = `
             <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:0.55rem;">
-              <strong style="font-size:0.84rem;color:#f8fafc;">${heading}</strong>
-              <button type="button" id="btnClosePriceDrawer" style="background:none;border:none;color:#94a3b8;font-size:1.1rem;cursor:pointer;line-height:1;">&times;</button>
+              <strong style="font-size:0.84rem;color:var(--color-ink);">${heading}</strong>
+              <button type="button" id="btnClosePriceDrawer" aria-label="Cerrar enlaces" style="background:none;border:none;color:var(--color-muted);font-size:1.1rem;cursor:pointer;line-height:1;">&times;</button>
             </div>
             <div style="display:flex;flex-direction:column;gap:6px;margin-bottom:0.65rem;">
-              ${rowsHtml.length ? rowsHtml.join("") : `<div style="font-size:0.8rem;color:#94a3b8;">Usa las fuentes directas encontradas abajo para ver el detalle actualizado:</div>`}
+              ${rowsHtml.length ? rowsHtml.join("") : `<div style="font-size:0.8rem;color:var(--color-muted);">Usa las fuentes directas encontradas abajo para ver el detalle actualizado:</div>`}
             </div>
             <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;">
               ${extraSources}
-              <a href="${googleDirectUrl}" target="_blank" rel="noopener noreferrer" style="display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:999px;background:rgba(16,185,129,0.18);border:1px solid rgba(16,185,129,0.4);color:#6ee7b7;text-decoration:none;font-size:0.76rem;font-weight:700;">
-                🔎 Más resultados en Google ↗
+              <a href="${googleDirectUrl}" target="_blank" rel="noopener noreferrer" style="display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:999px;background:var(--color-accent-soft);border:1px solid var(--color-accent);color:var(--color-ink);text-decoration:none;font-size:0.76rem;font-weight:600;">
+                Más resultados en Google
               </a>
             </div>
           `;
@@ -1641,7 +1641,7 @@ document.addEventListener("DOMContentLoaded", () => {
         .replace(/&/g, "&amp;")
         .replace(/</g, "&lt;")
         .replace(/>/g, "&gt;")
-        .replace(/\*\*(.+?)\*\*/g, "<strong style='color:#ffffff;'>$1</strong>");
+        .replace(/\*\*(.+?)\*\*/g, "<strong style='color:var(--color-ink);'>$1</strong>");
       bodyEl.innerHTML = escaped;
     }
 
@@ -1655,7 +1655,7 @@ document.addEventListener("DOMContentLoaded", () => {
             const safeUrl = String(s.url || "").replace(/"/g, "&quot;");
             const safeTitle = String(s.title || s.domain || "Fuente").replace(/</g, "&lt;");
             const safeDomain = String(s.domain || "").replace(/</g, "&lt;");
-            return `<a href="${safeUrl}" target="_blank" rel="noopener noreferrer" style="display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:999px;background:rgba(30,41,59,0.9);border:1px solid rgba(56,189,248,0.3);color:#93c5fd;text-decoration:none;font-size:0.78rem;font-weight:600;"><span>🔗</span><span>${safeTitle}</span><span style="color:#64748b;font-weight:400;">(${safeDomain})</span></a>`;
+            return `<a href="${safeUrl}" target="_blank" rel="noopener noreferrer" style="display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:999px;background:var(--color-paper);border:1px solid var(--color-rule-strong);color:var(--color-ink);text-decoration:none;font-size:0.78rem;font-weight:500;"><span>${safeTitle}</span><span style="color:var(--color-muted);font-weight:400;">(${safeDomain})</span></a>`;
           })
           .join("");
         srcWrap.style.display = "block";
@@ -1949,12 +1949,12 @@ document.addEventListener("DOMContentLoaded", () => {
 
     if (total < 3 && total > 0) {
       const suggestCard = document.createElement("div");
-      suggestCard.style.cssText = "grid-column: 1 / -1; margin-top: 14px; padding: 12px 16px; background: rgba(255, 255, 255, 0.03); border: 1px dashed rgba(255, 255, 255, 0.12); border-radius: 8px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;";
+      suggestCard.className = "empty-suggestions-tip";
       suggestCard.innerHTML = `
-        <span style="font-size: 0.8rem; color: var(--text-muted);">
-          💡 <strong>¿Pocos resultados?</strong> Prueba explorar con estas búsquedas populares de alta rotación:
+        <span class="text-muted">
+          <strong>¿Pocos resultados?</strong> Prueba explorar con estas búsquedas populares de alta rotación:
         </span>
-        <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+        <div class="table-actions">
           <button type="button" class="btn-quick-chip" data-query="Taladro Percutor 20V">Taladro Percutor 20V</button>
           <button type="button" class="btn-quick-chip" data-query="Audífonos Bluetooth ANC">Audífonos Bluetooth ANC</button>
           <button type="button" class="btn-quick-chip" data-query="Smartwatch Deportivo">Smartwatch Deportivo</button>
@@ -2367,8 +2367,8 @@ document.addEventListener("DOMContentLoaded", () => {
               <span class="table-prod-title">${item.nombre}</span>
               <span class="table-prod-sub">${item.modelo ? 'Mod: ' + item.modelo : ''} ${item.sku ? '• SKU: ' + item.sku : ''}</span>
               <div style="margin-top:5px;">
-                <button type="button" class="btn btn-outline-danger btn-xs btn-delete-prod-inline" data-id="${item.id}" title="Eliminar producto del inventario" style="padding:2px 8px;font-size:0.72rem;border-color:#ef4444;color:#ef4444;background:rgba(239,68,68,0.08);">
-                  🗑️ Eliminar
+                <button type="button" class="btn btn-outline-danger btn-xs btn-delete-prod-inline" data-id="${item.id}" title="Eliminar producto del inventario">
+                  Eliminar
                 </button>
               </div>
             </div>
@@ -4102,7 +4102,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     if (allMatches.length === 0) {
       DOM.alertsMatchesGrid.innerHTML = `
-        <div style="grid-column: 1 / -1; padding: 1.5rem; text-align: center; color: var(--text-muted); background: rgba(11, 15, 25, 0.5); border-radius: 8px;">
+        <div style="grid-column: 1 / -1; padding: 1.5rem; text-align: center; color: var(--color-muted); background: var(--color-paper); border: 1px dashed var(--color-rule); border-radius: 8px;">
           Se rastrearon las tiendas pero ningún producto cumplió con el margen o precio límite en este momento. Intenta ajustar los márgenes o ampliar portales.
         </div>
       `;
@@ -4123,7 +4123,7 @@ document.addEventListener("DOMContentLoaded", () => {
           <span class="margin-badge">+${item.margen_porcentaje.toFixed(1)}% MARGEN</span>
         </div>
         <div class="card-body">
-          <div style="font-size: 0.72rem; color: #38bdf8; font-weight: 600; margin-bottom: 0.25rem;">Alerta: "${item.alertaTerm}"</div>
+          <div style="font-size: 0.72rem; color: var(--color-accent-deep); font-weight: 600; margin-bottom: 0.25rem;">Alerta: “${item.alertaTerm}”</div>
           <h4 class="card-title" title="${item.nombre}">${item.nombre}</h4>
           
           <div class="price-comparison-grid">
@@ -4363,52 +4363,52 @@ document.addEventListener("DOMContentLoaded", () => {
       } else if (order.estado === "Aprobado") {
         badgeState = `<span class="status-pill status-nuevo" style="background: rgba(16, 185, 129, 0.2); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.4);">✓ Entregado</span>`;
       } else if (order.estado === "Rechazado") {
-        badgeState = `<span class="status-pill status-liquidacion" style="background: rgba(239, 68, 68, 0.2); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.4);">✕ Rechazado</span>`;
+        badgeState = `<span class="status-pill status-liquidacion" style="background: var(--color-error-soft); color: var(--color-error-ink); border: 1px solid var(--color-error); padding: 2px 8px; border-radius: 999px; font-size: 0.75rem;">Rechazado</span>`;
       }
 
-      let badgePay = `<span style="font-size: 0.75rem; font-weight: 700; color: #4ade80;">🤝 Contraentrega</span>`;
-      if (order.metodo_pago === "WhatsApp") badgePay = `<span style="font-size: 0.75rem; font-weight: 700; color: #25d366;">📱 WA</span>`;
-      if (order.metodo_pago === "Yape") badgePay = `<span style="font-size: 0.75rem; font-weight: 700; color: #d946ef;">💜 Yape</span>`;
-      if (order.metodo_pago === "Plin") badgePay = `<span style="font-size: 0.75rem; font-weight: 700; color: #38bdf8;">💙 Plin</span>`;
+      let badgePay = `<span style="font-size: 0.75rem; font-weight: 600; color: var(--color-accent-deep);">Contraentrega</span>`;
+      if (order.metodo_pago === "WhatsApp") badgePay = `<span style="font-size: 0.75rem; font-weight: 600; color: var(--color-ink);">WhatsApp</span>`;
+      if (order.metodo_pago === "Yape") badgePay = `<span style="font-size: 0.75rem; font-weight: 600; color: var(--color-ink);">Yape</span>`;
+      if (order.metodo_pago === "Plin") badgePay = `<span style="font-size: 0.75rem; font-weight: 600; color: var(--color-ink);">Plin</span>`;
 
       tr.innerHTML = `
-        <td><strong style="color: #93c5fd; font-family: monospace;">${order.codigo_pedido}</strong></td>
-        <td style="font-size: 0.82rem; color: var(--text-muted);">${fechaTxt}</td>
+        <td><strong style="color: var(--color-accent-deep); font-family: var(--font-outlier);">${order.codigo_pedido}</strong></td>
+        <td style="font-size: 0.82rem; color: var(--color-muted);">${fechaTxt}</td>
         <td>
-          <div style="font-weight: 700; color: #ffffff;">${order.nombre_cliente}</div>
-          <div style="font-size: 0.75rem; color: var(--text-muted);">${order.telefono_cliente}</div>
+          <div style="font-weight: 600; color: var(--color-ink);">${order.nombre_cliente}</div>
+          <div style="font-size: 0.75rem; color: var(--color-muted);">${order.telefono_cliente}</div>
         </td>
         <td style="font-size: 0.82rem; max-width: 160px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" title="${order.direccion_distrito}">
           ${order.direccion_distrito}
         </td>
         <td>${badgePay}</td>
-        <td class="text-right"><strong style="color: #ffffff;">${formatMoney(order.total_monto)}</strong></td>
+        <td class="text-right"><strong style="color: var(--color-ink); font-family: var(--font-outlier); font-variant-numeric: tabular-nums;">${formatMoney(order.total_monto)}</strong></td>
         <td class="text-center">${badgeState}</td>
         <td class="text-right">
-          <div class="table-actions" style="justify-content: flex-end;">
+          <div class="table-actions" style="display: flex; gap: 4px; justify-content: flex-end; flex-wrap: wrap;">
             ${order.estado === "Por Comprar en Proveedor" ? `
-              <button class="btn btn-warning btn-xs btn-action-purchased" data-id="${order.id}" title="Marcar como comprado al proveedor en la web">
-                📦 Comprado
+              <button type="button" class="btn btn-warning btn-xs btn-action-purchased" data-id="${order.id}" title="Marcar como comprado al proveedor en la web">
+                Comprado
               </button>
             ` : ''}
             ${order.estado === "Comprado en Proveedor" ? `
-              <button class="btn btn-outline-primary btn-xs btn-action-delivery" data-id="${order.id}" title="Marcar en reparto para contraentrega">
-                🛵 En Reparto
+              <button type="button" class="btn btn-outline-primary btn-xs btn-action-delivery" data-id="${order.id}" title="Marcar en reparto para contraentrega">
+                En reparto
               </button>
             ` : ''}
             ${(order.estado === "En Reparto al Cliente" || order.estado === "Pendiente") ? `
-              <button class="btn btn-success btn-xs btn-action-cod-complete" data-id="${order.id}" title="Confirmar cobro y entrega al cliente">
-                💰 Cobrado
+              <button type="button" class="btn btn-success btn-xs btn-action-cod-complete" data-id="${order.id}" title="Confirmar cobro y entrega al cliente">
+                Cobrado
               </button>
             ` : ''}
-            <button class="btn btn-secondary btn-xs btn-view-order-detail" data-id="${order.id}" title="Ver detalle completo">
-              👁 Ver
+            <button type="button" class="btn btn-secondary btn-xs btn-view-order-detail" data-id="${order.id}" title="Ver detalle completo">
+              Ver
             </button>
-            <button class="btn btn-whatsapp btn-xs btn-wa-contact-cust" data-id="${order.id}" title="Abrir chat de WhatsApp con el cliente">
-              📲
+            <button type="button" class="btn btn-whatsapp btn-xs btn-wa-contact-cust" data-id="${order.id}" title="Abrir chat de WhatsApp con el cliente">
+              WhatsApp
             </button>
-            <button class="btn btn-outline-danger btn-xs btn-delete-web-order" data-id="${order.id}" title="Eliminar pedido web" style="border-color:#ef4444;color:#ef4444;background:rgba(239,68,68,0.08);">
-              🗑️
+            <button type="button" class="btn btn-outline-danger btn-xs btn-delete-web-order" data-id="${order.id}" title="Eliminar pedido web">
+              Eliminar
             </button>
           </div>
         </td>
@@ -4511,17 +4511,17 @@ document.addEventListener("DOMContentLoaded", () => {
     if (DOM.webOrderModalTitle) DOM.webOrderModalTitle.textContent = `Pedido #${order.codigo_pedido}`;
     if (DOM.webModalCustName) DOM.webModalCustName.textContent = `Cliente: ${order.nombre_cliente}`;
 
-    let statusHtml = `<span style="color: #fbbf24; font-weight: 700;">⏳ Pendiente</span>`;
-    if (order.estado === "Aprobado") statusHtml = `<span style="color: #34d399; font-weight: 700;">✓ Aprobado</span>`;
-    if (order.estado === "Rechazado") statusHtml = `<span style="color: #f87171; font-weight: 700;">✕ Rechazado</span>`;
+    let statusHtml = `<span style="color: var(--color-ink-2); font-weight: 600;">Pendiente</span>`;
+    if (order.estado === "Aprobado") statusHtml = `<span style="color: var(--color-accent-deep); font-weight: 600;">Aprobado</span>`;
+    if (order.estado === "Rechazado") statusHtml = `<span style="color: var(--color-error-ink); font-weight: 600;">Rechazado</span>`;
     if (DOM.webModalStatusBadge) DOM.webModalStatusBadge.innerHTML = statusHtml;
 
     if (DOM.webModalCustDetails) {
       DOM.webModalCustDetails.innerHTML = `
-        📱 <strong>WhatsApp:</strong> ${order.telefono_cliente}<br>
-        📍 <strong>Entrega:</strong> ${order.direccion_distrito}<br>
-        💳 <strong>Método de Pago:</strong> ${order.metodo_pago}<br>
-        ${order.notas ? `📝 <strong>Notas:</strong> ${order.notas}` : ''}
+        <strong>WhatsApp:</strong> ${order.telefono_cliente}<br>
+        <strong>Entrega:</strong> ${order.direccion_distrito}<br>
+        <strong>Método de pago:</strong> ${order.metodo_pago}<br>
+        ${order.notas ? `<strong>Notas:</strong> ${order.notas}` : ''}
       `;
     }
 
@@ -4539,12 +4539,12 @@ document.addEventListener("DOMContentLoaded", () => {
 
     if (DOM.webModalItemsList) {
       DOM.webModalItemsList.innerHTML = items.map(item => `
-        <div style="display: flex; justify-content: space-between; align-items: center; background: rgba(11, 15, 25, 0.5); padding: 0.5rem 0.75rem; border-radius: 6px; border: 1px solid var(--border-color);">
+        <div style="display: flex; justify-content: space-between; align-items: center; background: var(--color-paper); padding: 0.5rem 0.75rem; border-radius: 6px; border: 1px solid var(--color-rule);">
           <div>
-            <span style="font-weight: 700; color: #ffffff;">${item.cantidad}x ${item.nombre}</span>
-            <div style="font-size: 0.75rem; color: var(--text-muted);">${formatMoney(item.precio_unitario)} c/u</div>
+            <span style="font-weight: 600; color: var(--color-ink);">${item.cantidad}x ${item.nombre}</span>
+            <div style="font-size: 0.75rem; color: var(--color-muted);">${formatMoney(item.precio_unitario)} c/u</div>
           </div>
-          <span style="font-weight: 800; color: var(--accent);">${formatMoney(item.subtotal || (item.precio_unitario * item.cantidad))}</span>
+          <span style="font-weight: 600; color: var(--color-ink); font-family: var(--font-outlier); font-variant-numeric: tabular-nums;">${formatMoney(item.subtotal || (item.precio_unitario * item.cantidad))}</span>
         </div>
       `).join("");
     }
@@ -4596,11 +4596,11 @@ document.addEventListener("DOMContentLoaded", () => {
 
     if (db.is_cloud || db.mode === "cloud") {
       badge.className = "db-status-badge cloud";
-      textEl.textContent = "☁️ Nube Conectada";
+      textEl.textContent = "Nube conectada";
       badge.title = `Base de datos en la nube ($0) activa: ${db.database_display || 'PostgreSQL'}. Haz clic para ver detalles.`;
     } else {
       badge.className = "db-status-badge local";
-      textEl.textContent = "💾 Modo Local";
+      textEl.textContent = "Modo local";
       badge.title = `Base de datos SQLite local activa (${db.url_masked || 'sistema.db'}). Haz clic para ver detalles.`;
     }
 
@@ -4702,15 +4702,13 @@ document.addEventListener("DOMContentLoaded", () => {
 
     // 1. Header Navbar Pill
     if (DOM.headerTunnelDot) {
-      DOM.headerTunnelDot.style.background = isActive ? "#10b981" : "#94a3b8";
+      DOM.headerTunnelDot.classList.toggle("is-online", Boolean(isActive));
     }
     if (DOM.headerTunnelLabel) {
-      DOM.headerTunnelLabel.textContent = isActive ? "🌐 Tienda Online Activa" : "🌐 Publicar Tienda ($0)";
+      DOM.headerTunnelLabel.textContent = isActive ? "Tienda activa" : "Publicar tienda";
     }
     if (DOM.btnHeaderTunnel) {
-      DOM.btnHeaderTunnel.style.borderColor = isActive ? "rgba(16, 185, 129, 0.5)" : "rgba(59, 130, 246, 0.4)";
-      DOM.btnHeaderTunnel.style.color = isActive ? "#10b981" : "#60a5fa";
-      DOM.btnHeaderTunnel.style.background = isActive ? "rgba(16, 185, 129, 0.15)" : "rgba(59, 130, 246, 0.15)";
+      DOM.btnHeaderTunnel.classList.toggle("is-online", Boolean(isActive));
     }
 
     // 2. Links a Tienda en toda la app
@@ -4719,7 +4717,7 @@ document.addEventListener("DOMContentLoaded", () => {
     if (DOM.campaignViewStoreLink) DOM.campaignViewStoreLink.href = currentUrl;
     if (DOM.storeTabTunnelStatusHint) {
       DOM.storeTabTunnelStatusHint.innerHTML = isActive
-        ? `🟢 En vivo: <a href="${currentUrl}" target="_blank" style="color: #34d399; text-decoration: underline;">${t.public_url.replace("https://", "")}</a>`
+        ? `En vivo: <a href="${currentUrl}" target="_blank" rel="noopener noreferrer">${t.public_url.replace("https://", "")}</a>`
         : `Local: 127.0.0.1:8000`;
     }
 
@@ -4733,15 +4731,15 @@ document.addEventListener("DOMContentLoaded", () => {
 
     // 3. Modal de Publicación
     if (DOM.tunnelStatusDot) {
-      DOM.tunnelStatusDot.style.background = isActive ? "#10b981" : "#94a3b8";
+      DOM.tunnelStatusDot.classList.toggle("is-online", Boolean(isActive));
     }
     if (DOM.tunnelStatusText) {
       if (isActive) {
-        DOM.tunnelStatusText.textContent = t.is_named_tunnel ? "Tienda Publicada (Subdominio Fijo)" : "Tienda Publicada en Internet";
+        DOM.tunnelStatusText.textContent = t.is_named_tunnel ? "Tienda publicada (subdominio fijo)" : "Tienda publicada en internet";
       } else {
-        DOM.tunnelStatusText.textContent = "Tienda Sin Publicar";
+        DOM.tunnelStatusText.textContent = "Tienda sin publicar";
       }
-      DOM.tunnelStatusText.style.color = isActive ? "#10b981" : "#ffffff";
+      DOM.tunnelStatusText.classList.toggle("is-online", Boolean(isActive));
     }
     if (DOM.tunnelStatusSub) {
       if (isActive) {
@@ -4793,12 +4791,11 @@ document.addEventListener("DOMContentLoaded", () => {
     // 4. Panel de Control Inline en la Tienda
     if (DOM.tunnelCardStatusBadge) {
       if (isActive) {
-        DOM.tunnelCardStatusBadge.textContent = t.is_named_tunnel ? "● Subdominio Fijo En Vivo" : "● En Vivo en Internet";
+        DOM.tunnelCardStatusBadge.textContent = t.is_named_tunnel ? "Subdominio fijo en vivo" : "En vivo en internet";
       } else {
-        DOM.tunnelCardStatusBadge.textContent = "● Local (Sin publicar)";
+        DOM.tunnelCardStatusBadge.textContent = "Local (sin publicar)";
       }
-      DOM.tunnelCardStatusBadge.style.background = isActive ? "rgba(16, 185, 129, 0.2)" : "rgba(148, 163, 184, 0.2)";
-      DOM.tunnelCardStatusBadge.style.color = isActive ? "#10b981" : "#94a3b8";
+      DOM.tunnelCardStatusBadge.classList.toggle("is-online", Boolean(isActive));
     }
     if (DOM.tunnelCardDesc) {
       if (isActive) {
@@ -5566,14 +5563,14 @@ document.addEventListener("DOMContentLoaded", () => {
     tbody.innerHTML = state.shippingRates.map(r => `
       <tr>
         <td>
-          <strong style="color:#ffffff;">${escapeHtml(r.nombre)}</strong>
-          <div style="font-size:0.75rem; color:var(--text-muted);">${escapeHtml(r.tipo)} ${r.notas ? '• ' + escapeHtml(r.notas) : ''}</div>
+          <strong style="color:var(--color-ink);">${escapeHtml(r.nombre)}</strong>
+          <div style="font-size:0.75rem; color:var(--color-muted);">${escapeHtml(r.tipo)} ${r.notas ? '• ' + escapeHtml(r.notas) : ''}</div>
         </td>
-        <td><span style="font-size:0.8rem; color:#cbd5e1;">${escapeHtml(r.tiempo_entrega)}</span></td>
-        <td style="text-align:right; font-weight:700; color:#4ade80;">S/ ${r.costo.toFixed(2)}</td>
+        <td><span style="font-size:0.8rem; color:var(--color-ink-2);">${escapeHtml(r.tiempo_entrega)}</span></td>
+        <td style="text-align:right; font-weight:600; color:var(--color-accent-deep); font-family:var(--font-outlier); font-variant-numeric:tabular-nums;">S/ ${r.costo.toFixed(2)}</td>
         <td style="text-align:center;">
-          <button type="button" class="btn-crm-action btn-edit-rate" data-id="${r.id}" title="Editar">✏️</button>
-          <button type="button" class="btn-crm-action btn-delete-rate" data-id="${r.id}" title="Eliminar">🗑️</button>
+          <button type="button" class="btn btn-secondary btn-xs btn-edit-rate" data-id="${r.id}" title="Editar">Editar</button>
+          <button type="button" class="btn btn-outline-danger btn-xs btn-delete-rate" data-id="${r.id}" title="Eliminar">Eliminar</button>
         </td>
       </tr>
     `).join("");
@@ -5622,39 +5619,39 @@ document.addEventListener("DOMContentLoaded", () => {
             <div class="client-name-cell">
               <span class="client-row-avatar">${initials}</span>
               <div>
-                <strong style="color:#ffffff;">${escapeHtml(c.nombre)}</strong>
+                <strong style="color:var(--color-ink);">${escapeHtml(c.nombre)}</strong>
                 ${c.telefono_whatsapp ? `
                   <div>
-                    <a href="${waUrl || '#'}" target="_blank" class="client-phone-link">
-                      📱 ${escapeHtml(c.telefono_whatsapp)} ↗
+                    <a href="${waUrl || '#'}" target="_blank" rel="noopener noreferrer" class="client-phone-link">
+                      ${escapeHtml(c.telefono_whatsapp)}
                     </a>
                   </div>
-                ` : '<div style="font-size:0.75rem; color:var(--text-muted);">Sin WhatsApp</div>'}
+                ` : '<div style="font-size:0.75rem; color:var(--color-muted);">Sin WhatsApp</div>'}
               </div>
             </div>
           </td>
           <td>
-            <div style="font-size:0.85rem; color:#e2e8f0;">${escapeHtml(c.distrito_ciudad || 'Lima')}</div>
-            <div style="font-size:0.75rem; color:var(--text-muted);">${escapeHtml(c.direccion || '-')}</div>
+            <div style="font-size:0.85rem; color:var(--color-ink-2);">${escapeHtml(c.distrito_ciudad || 'Lima')}</div>
+            <div style="font-size:0.75rem; color:var(--color-muted);">${escapeHtml(c.direccion || '-')}</div>
           </td>
           <td style="text-align:right;">
-            <div style="font-weight:700; color:#4ade80;">S/ ${(c.total_compras || 0).toFixed(2)}</div>
-            <div style="font-size:0.72rem; color:var(--text-muted);">
+            <div style="font-weight:600; color:var(--color-accent-deep); font-family:var(--font-outlier); font-variant-numeric:tabular-nums;">S/ ${(c.total_compras || 0).toFixed(2)}</div>
+            <div style="font-size:0.72rem; color:var(--color-muted);">
               ${c.ultima_compra ? 'Última: ' + new Date(c.ultima_compra).toLocaleDateString() : 'Sin compras'}
             </div>
           </td>
           <td style="text-align:center;">
-            <div style="display:flex; gap:4px; justify-content:center;">
-              <button type="button" class="btn-crm-action action-quote btn-select-client-quote" data-id="${c.id}" title="Cotizar a este cliente">
-                📄 Cotizar
+            <div style="display:flex; gap:4px; justify-content:center; flex-wrap:wrap;">
+              <button type="button" class="btn btn-secondary btn-xs btn-select-client-quote" data-id="${c.id}" title="Cotizar a este cliente">
+                Cotizar
               </button>
               ${waUrl ? `
-                <a href="${waUrl}" target="_blank" class="btn-crm-action action-wa" title="Escribir por WhatsApp">
-                  💬 Chat
+                <a href="${waUrl}" target="_blank" rel="noopener noreferrer" class="btn btn-secondary btn-xs" title="Escribir por WhatsApp">
+                  WhatsApp
                 </a>
               ` : ''}
-              <button type="button" class="btn-crm-action btn-edit-client" data-id="${c.id}" title="Editar ficha">✏️</button>
-              <button type="button" class="btn-crm-action btn-delete-client" data-id="${c.id}" title="Eliminar">🗑️</button>
+              <button type="button" class="btn btn-secondary btn-xs btn-edit-client" data-id="${c.id}" title="Editar ficha">Editar</button>
+              <button type="button" class="btn btn-outline-danger btn-xs btn-delete-client" data-id="${c.id}" title="Eliminar">Eliminar</button>
             </div>
           </td>
         </tr>
@@ -5715,19 +5712,19 @@ document.addEventListener("DOMContentLoaded", () => {
     tbody.innerHTML = state.quoteItems.map((it, idx) => `
       <tr>
         <td>
-          <strong style="color:#ffffff;">${escapeHtml(it.nombre)}</strong>
+          <strong style="color:var(--color-ink);">${escapeHtml(it.nombre)}</strong>
         </td>
         <td style="text-align:center;">
-          <input type="number" class="form-control quote-item-qty" data-index="${idx}" min="1" value="${it.cantidad}" style="padding:0.25rem; font-size:0.8rem; text-align:center; width:50px;">
+          <input type="number" class="form-control quote-item-qty" data-index="${idx}" min="1" value="${it.cantidad}" style="padding:0.25rem; font-size:0.8rem; text-align:center; width:56px;">
         </td>
         <td style="text-align:right;">
-          <input type="number" class="form-control quote-item-price" data-index="${idx}" step="0.01" min="0" value="${it.precio_unitario.toFixed(2)}" style="padding:0.25rem; font-size:0.8rem; text-align:right; width:75px;">
+          <input type="number" class="form-control quote-item-price" data-index="${idx}" step="0.01" min="0" value="${it.precio_unitario.toFixed(2)}" style="padding:0.25rem; font-size:0.8rem; text-align:right; width:82px;">
         </td>
-        <td style="text-align:right; font-weight:700; color:#e2e8f0;">
+        <td style="text-align:right; font-weight:600; color:var(--color-ink); font-family:var(--font-outlier); font-variant-numeric:tabular-nums;">
           <span class="quote-item-subtotal">S/ ${(it.cantidad * it.precio_unitario).toFixed(2)}</span>
         </td>
         <td style="text-align:center;">
-          <button type="button" class="btn-crm-action btn-remove-quote-item" data-index="${idx}" style="color:#f87171;" title="Quitar">✕</button>
+          <button type="button" class="btn btn-outline-danger btn-xs btn-remove-quote-item" data-index="${idx}" aria-label="Quitar ítem" title="Quitar">&times;</button>
         </td>
       </tr>
     `).join("");

@@ -78,7 +78,7 @@
 
     const oldPriceHtml =
       item.precio_oferta && Number(item.precio_oferta) > Number(item.precio_venta)
-        ? `<span class="price-old" style="text-decoration:line-through;color:#94a3b8;font-size:0.82rem;margin-right:6px;">${
+        ? `<span class="price-old">${
             origCurr === "USD"
               ? `US$ ${Math.round(Number(item.precio_oferta)).toLocaleString("en-US")}`
               : formatVehiclePrice(item.precio_oferta, origCurr, displayCurrency)
@@ -86,16 +86,10 @@
         : "";
 
     const badgeText = isRecentlyListed(item.fecha_creacion)
-      ? "✨ Recién publicado"
-      : `🚗 ${item.subcategoria || attrs.carroceria || "Vehículo"}`;
+      ? "Recién publicado"
+      : `${item.subcategoria || attrs.carroceria || "Vehículo"}`;
 
     const kmText = attrs.kilometraje != null ? `${Number(attrs.kilometraje).toLocaleString("es-PE")} km` : null;
-    const pills = [
-      attrs.anio ? `📅 ${attrs.anio}` : null,
-      kmText ? `🛣️ ${kmText}` : null,
-      attrs.transmision ? `⚙️ ${attrs.transmision}` : null,
-      attrs.combustible ? `⛽ ${attrs.combustible}` : null,
-    ].filter(Boolean);
 
     const cfg = getStoreConfig();
     const waPhone = (item.vendedor_telefono || cfg.whatsapp_ventas || "51944830586").replace(/[^0-9]/g, "");
@@ -106,23 +100,29 @@
       ? item.galeria_fotos.length
       : (item.foto_url ? 1 : 0);
 
+    const metaParts = [
+      escapeHtml(item.ubicacion || "Perú"),
+      kmText ? escapeHtml(kmText) : null,
+      attrs.transmision ? escapeHtml(attrs.transmision) : null,
+    ].filter(Boolean);
+
     card.innerHTML = `
       <div class="product-img-box">
         <span class="badge-estado-card badge-nuevo">${escapeHtml(badgeText)}</span>
-        ${totalFotos > 1 ? `<span class="veh-photo-count-pill">📸 ${totalFotos}</span>` : ""}
-        <img class="product-img" src="${escapeHtml(imgSrc)}" alt="${escapeHtml(item.nombre)}" loading="lazy" onerror="this.onerror=null;this.src='${CAR_PLACEHOLDER}'">
+        ${totalFotos > 1 ? `<span class="veh-photo-count-pill">${totalFotos} fotos</span>` : ""}
+        <img class="product-img" src="${escapeHtml(imgSrc)}" alt="${escapeHtml(item.nombre)}" width="320" height="320" loading="lazy" onerror="this.onerror=null;this.src='${CAR_PLACEHOLDER}'">
       </div>
       <div class="product-info-box">
-        <div class="product-price-row" style="align-items:baseline;flex-wrap:wrap;gap:5px;">
-          <span class="price-num" style="color:#34d399;font-size:1.08rem;">${priceMain}</span>
+        <h3 class="product-title" title="${escapeHtml(item.nombre)}">${escapeHtml(item.nombre)}</h3>
+        <div class="veh-loc-row">${metaParts.map((m) => `<span class="veh-meta-seg">${m}</span>`).join("")}</div>
+        <div class="product-price-row is-offer">
+          <span class="price-num">${priceMain}</span>
           ${oldPriceHtml}
         </div>
-        <h3 class="product-title" title="${escapeHtml(item.nombre)}">${escapeHtml(item.nombre)}</h3>
-        <div class="veh-loc-row">📍 ${escapeHtml(item.ubicacion || "Perú")}${kmText ? ` · ${escapeHtml(kmText)}` : ""}${attrs.transmision ? ` · ${escapeHtml(attrs.transmision)}` : ""}</div>
         <div class="product-actions-row">
-          <button type="button" class="btn-veh-detail" data-detail-id="${item.id}">Ver Fotos y Ficha</button>
-          <a href="${waUrl}" target="_blank" rel="noopener noreferrer" class="btn-quick-wa" title="Contactar por WhatsApp" onclick="event.stopPropagation()">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946.003-6.556 5.338-11.891 11.893-11.891 3.181.001 6.167 1.24 8.413 3.488 2.245 2.248 3.481 5.236 3.48 8.414-.003 6.557-5.338 11.892-11.893 11.892-1.99-.001-3.951-.5-5.688-1.448l-6.305 1.654zm6.597-3.807c1.676.995 3.276 1.591 5.392 1.592 5.448 0 9.886-4.434 9.889-9.885.002-5.462-4.415-9.89-9.881-9.892-5.452 0-9.887 4.434-9.889 9.884-.001 2.225.651 3.891 1.746 5.634l-.999 3.648 3.742-.981z"/></svg>
+          <button type="button" class="btn-veh-detail" data-detail-id="${item.id}">Ver ficha</button>
+          <a href="${waUrl}" target="_blank" rel="noopener noreferrer" class="btn-quick-wa" aria-label="Contactar por WhatsApp" title="Contactar por WhatsApp" onclick="event.stopPropagation()">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946.003-6.556 5.338-11.891 11.893-11.891 3.181.001 6.167 1.24 8.413 3.488 2.245 2.248 3.481 5.236 3.48 8.414-.003 6.557-5.338 11.892-11.893 11.892-1.99-.001-3.951-.5-5.688-1.448l-6.305 1.654zm6.597-3.807c1.676.995 3.276 1.591 5.392 1.592 5.448 0 9.886-4.434 9.889-9.885.002-5.462-4.415-9.89-9.881-9.892-5.452 0-9.887 4.434-9.889 9.884-.001 2.225.651 3.891 1.746 5.634l-.999 3.648 3.742-.981z"/></svg>
           </a>
         </div>
       </div>
@@ -193,11 +193,10 @@
     grid.innerHTML = "";
     if (items.length === 0) {
       grid.innerHTML = `
-        <div style="grid-column: 1 / -1; padding: 3rem 1.5rem; text-align: center; color: #94a3b8; background: rgba(15,23,42,0.7); border: 1px dashed rgba(56,189,248,0.35); border-radius: 16px;">
-          <div style="font-size: 2.6rem; margin-bottom: 0.5rem;">🚗</div>
-          <h4 style="color: #ffffff; margin: 0 0 0.35rem;">Aún no hay autos con esos filtros</h4>
-          <p style="font-size: 0.88rem; margin-bottom: 1rem;">Prueba limpiar los filtros o sé el primero en publicar tu auto en KipuStock.</p>
-          <button type="button" class="btn-sell-vehicle" id="btnEmptySellVehicle">+ Publicar mi Auto Ahora</button>
+        <div class="store-empty-card">
+          <h3 class="store-empty-title">Aún no hay autos con esos filtros</h3>
+          <p class="store-empty-desc">Prueba limpiar los filtros o publica tu vehículo en KipuStock.</p>
+          <button type="button" class="btn-sell-vehicle" id="btnEmptySellVehicle">Publicar mi auto</button>
         </div>
       `;
       const btnEmpty = document.getElementById("btnEmptySellVehicle");
@@ -254,11 +253,11 @@
     updateDetailPhoto();
 
     const badges = [];
-    if (item.subcategoria) badges.push(`<span class="vd-badge">🚗 ${escapeHtml(item.subcategoria)}</span>`);
+    if (item.subcategoria) badges.push(`<span class="vd-badge">${escapeHtml(item.subcategoria)}</span>`);
     if (attrs.estado_vehiculo) badges.push(`<span class="vd-badge">${escapeHtml(attrs.estado_vehiculo)}</span>`);
-    if (attrs.soat_vigente) badges.push(`<span class="vd-badge green">✅ SOAT vigente</span>`);
-    if (attrs.revision_tecnica) badges.push(`<span class="vd-badge green">✅ Rev. Técnica</span>`);
-    if (attrs.unico_dueno) badges.push(`<span class="vd-badge green">⭐ Único dueño</span>`);
+    if (attrs.soat_vigente) badges.push(`<span class="vd-badge green">SOAT vigente</span>`);
+    if (attrs.revision_tecnica) badges.push(`<span class="vd-badge green">Rev. técnica</span>`);
+    if (attrs.unico_dueno) badges.push(`<span class="vd-badge green">Único dueño</span>`);
     document.getElementById("vdBadges").innerHTML = badges.join("");
 
     document.getElementById("vdTitle").textContent = item.nombre;
@@ -273,9 +272,9 @@
 
     document.getElementById("vdPriceBlock").innerHTML = `
       ${mainPrice}
-      <span style="font-size:0.85rem;color:#94a3b8;font-weight:500;margin-left:8px;">(${altPrice})${attrs.negociable ? " · Negociable" : ""}</span>
+      <span class="vd-alt-price">(${altPrice})${attrs.negociable ? ", negociable" : ""}</span>
     `;
-    document.getElementById("vdMetaLoc").textContent = `📍 ${item.ubicacion || "Perú"} · Código ${item.sku || "#" + item.id}`;
+    document.getElementById("vdMetaLoc").textContent = `${item.ubicacion || "Perú"}, código ${item.sku || "#" + item.id}`;
 
     const cfg = getStoreConfig();
     const waPhone = (item.vendedor_telefono || cfg.whatsapp_ventas || "51944830586").replace(/[^0-9]/g, "");
@@ -468,7 +467,7 @@
       closeSellModal();
 
       if (window.KipuStore && window.KipuStore.showToast) {
-        window.KipuStore.showToast("🚗 ¡Auto enviado a revisión!", data.message || "Lo publicaremos al aprobarlo.");
+        window.KipuStore.showToast("Auto enviado a revisión", data.message || "Lo publicaremos al aprobarlo.");
       } else {
         alert(data.message || "¡Tu auto fue enviado a revisión!");
       }
@@ -477,7 +476,7 @@
     } finally {
       if (submitBtn) {
         submitBtn.disabled = false;
-        submitBtn.textContent = "🚀 Enviar Auto a Revisión";
+        submitBtn.textContent = "Enviar auto a revisión";
       }
     }
   }
@@ -535,10 +534,10 @@
         const bar = document.getElementById("mktCategoriesBar");
         if (bar) {
           const pillsHtml = [
-            `<button type="button" class="mkt-cat-pill active" data-cat="all">🌐 Todos <span class="mkt-cat-count">${data.total_active || 0}</span></button>`,
+            `<button type="button" class="mkt-cat-pill active" data-cat="all">Todos <span class="mkt-cat-count">${data.total_active || 0}</span></button>`,
             ...(data.categories || []).map(
               (c) =>
-                `<button type="button" class="mkt-cat-pill ${c.featured ? "featured" : ""}" data-cat="${escapeHtml(c.slug)}">${c.icon || "📦"} ${escapeHtml(c.label)} <span class="mkt-cat-count">${c.count || 0}</span></button>`
+                `<button type="button" class="mkt-cat-pill ${c.featured ? "featured" : ""}" data-cat="${escapeHtml(c.slug)}">${escapeHtml(c.label)} <span class="mkt-cat-count">${c.count || 0}</span></button>`
             ),
           ].join("");
           bar.innerHTML = pillsHtml;
@@ -725,7 +724,7 @@
         const url = `${window.location.origin}/anuncio/${it.id}`;
         try {
           await navigator.clipboard.writeText(url);
-          if (window.KipuStore) window.KipuStore.showToast("🔗 Enlace copiado", "Pégalo en tu página de Facebook KIPUSTOCK para mostrar la tarjeta con foto.");
+          if (window.KipuStore) window.KipuStore.showToast("Enlace copiado", "Pégalo en tu página de Facebook KIPUSTOCK para mostrar la tarjeta con foto.");
         } catch {
           prompt("Copia este enlace para Facebook:", url);
         }

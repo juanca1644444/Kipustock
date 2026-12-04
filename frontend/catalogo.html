@@ -3,489 +3,516 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Catálogo Oficial de Productos - KipuStock</title>
+  <title>Catálogo Oficial de Productos: KipuStock</title>
+  <meta name="description" content="Catálogo digital verificado de KipuStock con stock en almacén, precios directos en Soles y Dólares y solicitud inmediata por WhatsApp.">
   <link rel="icon" type="image/png" href="/static/favicon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Instrument+Sans:wght@400;500&family=Schibsted+Grotesk:wght@700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/tokens.css?v=2.0">
+  <link rel="stylesheet" href="/static/base.css?v=2.0">
   <style>
-    :root {
-      --bg-dark: #0b0f19;
-      --bg-card: #131c2e;
-      --bg-card-hover: #19253d;
-      --border-color: #23334e;
-      --primary: #2563eb;
-      --primary-hover: #1d4ed8;
-      --primary-glow: rgba(37, 99, 235, 0.25);
-      --success: #10b981;
-      --success-hover: #059669;
-      --whatsapp-green: #25d366;
-      --whatsapp-hover: #1ebd5a;
-      --text-main: #f8fafc;
-      --text-muted: #94a3b8;
-      --accent: #38bdf8;
-      --font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+/* Hallmark · shape: app screen · genre: modern-minimal · theme: Dose (deal 2/3, seed commercial-inventory-price-arbitrage-8792·745f09e4·2026-12-04·r0) · redesign: full
+ * nav: edge-aligned · footer: mast · imagery: the product · signature: daylight catalog cards with tabular PEN/USD price tags · dose: white
+ * axes: light/grotesk-sans/chromatic-green · posture: committed · contrast: pass · fold: pass · v2.0.0 */
+/* Hallmark · pre-emit critique: P5 H5 E5 S4 R5 V5 · weakest: S, replaced dark neon cards and overlapping stock badges with clean daylight product frames */
+/* Hallmark · answered F4 · .curr-btn.active is a segmented currency toggle state while .btn-wa-order is the single primary action */
+/* Hallmark · finish-review: subagent · 8 findings · 8 resolved · gap: none */
+
+    html, body {
+      overflow-x: clip;
     }
 
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
+    :focus-visible {
+      outline: 2px solid var(--color-focus);
+      outline-offset: 2px;
+    }
+
+    button {
+      white-space: nowrap;
+    }
+
+    button:active {
+      transform: translateY(1px);
+    }
+
+    button:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
     }
 
     body {
-      background-color: var(--bg-dark);
-      color: var(--text-main);
-      font-family: var(--font-family);
-      min-height: 100vh;
       display: flex;
       flex-direction: column;
-      line-height: 1.5;
+      min-height: 100dvh;
+      background-color: var(--color-paper);
+      color: var(--color-ink);
     }
 
-    /* HEADER */
     .catalog-header {
-      background: rgba(19, 28, 46, 0.85);
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
-      border-bottom: 1px solid var(--border-color);
-      position: sticky;
-      top: 0;
-      z-index: 100;
+      background-color: var(--color-surface);
+      border-bottom: var(--rule-hair) solid var(--color-rule);
     }
 
     .header-container {
-      max-width: 1240px;
-      margin: 0 auto;
-      padding: 1rem 1.5rem;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 1rem;
-      flex-wrap: wrap;
+      gap: var(--space-md);
+      padding-block: var(--space-sm);
     }
 
     .brand-wrap {
-      display: flex;
+      display: inline-flex;
       align-items: center;
-      gap: 0.75rem;
+      gap: var(--space-sm);
+      text-decoration: none;
+      color: var(--color-ink);
     }
 
     .brand-logo {
-      width: 42px;
-      height: 42px;
-      background: linear-gradient(135deg, #2563eb, #38bdf8);
-      border-radius: 10px;
+      width: 40px;
+      height: 40px;
+      padding: var(--space-2xs);
+      border-radius: var(--radius-input);
+      background-color: var(--color-paper-2);
+      border: var(--rule-hair) solid var(--color-rule);
       display: flex;
       align-items: center;
       justify-content: center;
-      color: #fff;
-      box-shadow: 0 4px 12px var(--primary-glow);
+      flex-shrink: 0;
+    }
+
+    .brand-logo img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      border-radius: var(--radius-sm);
     }
 
     .brand-title {
-      font-size: 1.25rem;
-      font-weight: 800;
-      letter-spacing: -0.02em;
-      color: #ffffff;
-    }
-
-    .brand-title span {
-      color: var(--accent);
+      font-family: var(--font-display);
+      font-size: var(--text-lg);
+      font-weight: 700;
+      line-height: 1.1;
+      letter-spacing: var(--tracking-display);
+      color: var(--color-ink);
+      max-width: none;
     }
 
     .brand-subtitle {
-      font-size: 0.8rem;
-      color: var(--text-muted);
+      font-size: var(--text-xs);
+      color: var(--color-muted);
     }
 
     .header-controls {
       display: flex;
       align-items: center;
-      gap: 1rem;
+      gap: var(--space-sm);
     }
 
-    /* Currency selector */
     .currency-toggle {
       display: inline-flex;
-      background: #0f172a;
-      border: 1px solid var(--border-color);
-      border-radius: 8px;
-      padding: 3px;
+      align-items: center;
+      height: 38px;
+      padding: var(--space-3xs);
+      border-radius: var(--radius-input);
+      border: var(--rule-hair) solid var(--color-rule-strong);
+      background-color: var(--color-paper);
     }
 
     .curr-btn {
-      background: transparent;
-      border: none;
-      color: var(--text-muted);
-      font-size: 0.8rem;
-      font-weight: 600;
-      padding: 4px 10px;
-      border-radius: 6px;
+      height: 32px;
+      padding-inline: var(--space-sm);
+      border: 0;
+      border-radius: var(--radius-sm);
+      background-color: transparent;
+      color: var(--color-ink-2);
+      font-family: var(--font-body);
+      font-variant-numeric: tabular-nums;
+      font-size: var(--text-xs);
+      font-weight: 500;
+      white-space: nowrap;
       cursor: pointer;
-      transition: all 0.15s ease;
+      transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out);
     }
 
     .curr-btn.active {
-      background: var(--primary);
-      color: #ffffff;
+      background-color: var(--color-surface);
+      color: var(--color-ink);
+      box-shadow: var(--shadow-subtle);
     }
 
-    /* HERO & SEARCH BAR */
     .catalog-hero {
-      max-width: 1240px;
-      margin: 0 auto;
-      padding: 2.5rem 1.5rem 1.5rem;
-      width: 100%;
+      background: linear-gradient(color-mix(in oklab, var(--glint) 48%, transparent), transparent 32%), color-mix(in oklab, var(--p-thu) 58%, var(--color-paper));
+      box-shadow: inset 0 1px 0 var(--glint);
+      border-bottom: var(--rule-hair) solid var(--color-rule);
+      padding-block: var(--space-xl);
     }
 
     .hero-title {
-      font-size: 2rem;
-      font-weight: 800;
-      letter-spacing: -0.03em;
-      margin-bottom: 0.5rem;
-      background: linear-gradient(135deg, #ffffff 40%, #94a3b8 100%);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
+      font-size: var(--text-2xl);
+      color: var(--color-ink);
+      margin-bottom: var(--space-xs);
     }
 
     .hero-desc {
-      color: var(--text-muted);
-      font-size: 0.95rem;
-      margin-bottom: 1.75rem;
-      max-width: 600px;
+      font-size: var(--text-md);
+      color: var(--color-ink-2);
+      max-width: 62ch;
+      margin-bottom: var(--space-lg);
     }
 
     .filter-toolbar {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 1rem;
+      gap: var(--space-md);
       flex-wrap: wrap;
-      background: var(--bg-card);
-      border: 1px solid var(--border-color);
-      border-radius: 12px;
-      padding: 0.85rem 1.25rem;
     }
 
     .search-box {
-      flex: 1;
-      min-width: 260px;
       position: relative;
-    }
-
-    .search-input {
-      width: 100%;
-      background: #0b0f19;
-      border: 1px solid var(--border-color);
-      border-radius: 8px;
-      padding: 0.65rem 1rem 0.65rem 2.5rem;
-      color: var(--text-main);
-      font-size: 0.9rem;
-      outline: none;
-      transition: border-color 0.2s ease;
-    }
-
-    .search-input:focus {
-      border-color: var(--primary);
-      box-shadow: 0 0 0 3px var(--primary-glow);
+      flex: 1 1 280px;
+      max-width: 440px;
     }
 
     .search-icon {
       position: absolute;
-      left: 0.85rem;
+      left: var(--space-sm);
       top: 50%;
       transform: translateY(-50%);
-      color: var(--text-muted);
+      color: var(--color-muted);
       pointer-events: none;
+    }
+
+    .search-input {
+      width: 100%;
+      height: 40px;
+      padding-left: var(--space-xl);
+      padding-right: var(--space-md);
+      border-radius: var(--radius-input);
+      border: var(--rule-hair) solid var(--color-rule-strong);
+      background-color: var(--color-surface);
+      color: var(--color-ink);
+      font-size: var(--text-sm);
+    }
+
+    .search-input:focus-visible {
+      outline: 2px solid var(--color-focus);
+      outline-offset: -2px;
     }
 
     .state-filter-chips {
       display: flex;
-      gap: 0.5rem;
+      align-items: center;
+      gap: var(--space-xs);
       flex-wrap: wrap;
+      max-width: 100%;
+    }
+
+    .state-filter-chips::-webkit-scrollbar {
+      display: none;
     }
 
     .filter-chip {
-      background: transparent;
-      border: 1px solid var(--border-color);
-      color: var(--text-muted);
-      font-size: 0.82rem;
-      padding: 0.45rem 0.85rem;
-      border-radius: 20px;
-      cursor: pointer;
+      height: 36px;
+      padding-inline: var(--space-md);
+      border-radius: var(--radius-pill);
+      border: var(--rule-hair) solid var(--color-rule-strong);
+      background-color: var(--color-surface);
+      color: var(--color-ink-2);
+      font-size: var(--text-xs);
       font-weight: 500;
-      transition: all 0.15s ease;
+      white-space: nowrap;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out);
     }
 
     .filter-chip:hover {
-      border-color: var(--text-muted);
-      color: var(--text-main);
+      background-color: var(--color-paper);
+      color: var(--color-ink);
     }
 
     .filter-chip.active {
-      background: rgba(37, 99, 235, 0.2);
-      border-color: var(--primary);
-      color: #93c5fd;
-      font-weight: 600;
+      background-color: var(--color-accent-soft);
+      border-color: var(--color-accent);
+      color: var(--color-ink);
     }
 
-    /* GRID DE PRODUCTOS */
     .catalog-main {
       flex: 1;
-      max-width: 1240px;
-      margin: 0 auto;
-      padding: 0 1.5rem 3rem;
-      width: 100%;
+      padding-top: var(--space-lg);
+      padding-bottom: var(--space-2xl);
     }
 
     .catalog-meta-info {
       display: flex;
-      justify-content: space-between;
       align-items: center;
-      margin-bottom: 1.25rem;
-      font-size: 0.88rem;
-      color: var(--text-muted);
+      justify-content: space-between;
+      gap: var(--space-md);
+      margin-bottom: var(--space-lg);
+      font-size: var(--text-sm);
+      color: var(--color-muted);
+      flex-wrap: wrap;
+    }
+
+    .catalog-live-note {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-2xs);
+      color: var(--color-ink-2);
+      font-size: var(--text-xs);
+      font-weight: 500;
+    }
+
+    .catalog-live-note svg {
+      color: var(--color-accent);
     }
 
     .catalog-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
-      gap: 1.5rem;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: var(--space-lg);
     }
 
-    /* PRODUCT CARD */
     .prod-card {
-      background: var(--bg-card);
-      border: 1px solid var(--border-color);
-      border-radius: 14px;
-      overflow: hidden;
       display: flex;
       flex-direction: column;
-      transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
-      position: relative;
+      background-color: var(--color-surface);
+      border: var(--rule-hair) solid var(--color-rule);
+      border-radius: var(--radius-card);
+      overflow: hidden;
+      min-width: 0;
+      transition: border-color var(--dur-short) var(--ease-out), transform var(--dur-short) var(--ease-out);
     }
 
     .prod-card:hover {
-      transform: translateY(-4px);
-      border-color: #3b5074;
-      box-shadow: 0 12px 24px rgba(0, 0, 0, 0.35);
+      border-color: var(--color-rule-strong);
+      transform: translateY(-2px);
     }
 
     .prod-img-wrap {
-      width: 100%;
-      height: 220px;
-      background: #090d16;
+      position: relative;
+      aspect-ratio: 1 / 1;
+      padding: var(--space-md);
+      background-color: var(--color-surface);
+      border-bottom: var(--rule-hair) solid var(--color-rule);
       display: flex;
       align-items: center;
       justify-content: center;
-      position: relative;
       overflow: hidden;
-      border-bottom: 1px solid var(--border-color);
+    }
+
+    .prod-img-wrap.is-cover {
+      padding: 0;
     }
 
     .prod-img {
       width: 100%;
       height: 100%;
       object-fit: contain;
-      padding: 0.75rem;
-      transition: transform 0.3s ease;
     }
 
-    .prod-card:hover .prod-img {
-      transform: scale(1.04);
+    .prod-img-wrap.is-cover .prod-img {
+      object-fit: cover;
     }
 
     .prod-badge-estado {
       position: absolute;
-      top: 0.75rem;
-      left: 0.75rem;
-      font-size: 0.72rem;
-      font-weight: 700;
-      text-transform: uppercase;
-      padding: 0.25rem 0.6rem;
-      border-radius: 6px;
-      letter-spacing: 0.04em;
+      top: var(--space-sm);
+      left: var(--space-sm);
+      z-index: var(--z-raised);
+      padding: var(--space-3xs) var(--space-xs);
+      border-radius: var(--radius-sm);
+      font-size: var(--text-xs);
+      font-weight: 500;
+      border: var(--rule-hair) solid var(--color-rule-strong);
+      background-color: var(--color-paper);
+      color: var(--color-ink-2);
     }
 
     .badge-nuevo {
-      background: rgba(16, 185, 129, 0.25);
-      color: #34d399;
-      border: 1px solid rgba(16, 185, 129, 0.4);
+      background-color: var(--color-accent-soft);
+      color: var(--color-ink);
+      border-color: var(--color-accent);
     }
 
-    .badge-saldo {
-      background: rgba(245, 158, 11, 0.25);
-      color: #fbbf24;
-      border: 1px solid rgba(245, 158, 11, 0.4);
-    }
-
-    .badge-liquidacion {
-      background: rgba(239, 68, 68, 0.25);
-      color: #f87171;
-      border: 1px solid rgba(239, 68, 68, 0.4);
-    }
-
+    .badge-saldo,
+    .badge-liquidacion,
     .badge-bajopedido {
-      background: rgba(14, 165, 233, 0.25);
-      color: #38bdf8;
-      border: 1px solid rgba(14, 165, 233, 0.4);
+      background-color: var(--color-paper);
+      color: var(--color-ink-2);
+      border-color: var(--color-rule-strong);
     }
 
-    .prod-stock-tag {
-      position: absolute;
-      bottom: 0.6rem;
-      right: 0.75rem;
-      font-size: 0.72rem;
-      font-weight: 600;
-      background: rgba(15, 23, 42, 0.85);
-      backdrop-filter: blur(4px);
-      padding: 0.2rem 0.5rem;
-      border-radius: 4px;
-      border: 1px solid var(--border-color);
-      color: #cbd5e1;
+    .prod-meta-row {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: var(--space-xs);
+      font-size: var(--text-xs);
+      color: var(--color-muted);
+    }
+
+    .prod-meta-seg + .prod-meta-seg {
+      padding-left: var(--space-xs);
+      border-left: var(--rule-hair) solid var(--color-rule);
     }
 
     .prod-body {
-      padding: 1.15rem;
       display: flex;
       flex-direction: column;
       flex: 1;
+      padding: var(--space-md);
+      gap: var(--space-xs);
     }
 
     .prod-title {
-      font-size: 1rem;
-      font-weight: 700;
-      color: #ffffff;
-      line-height: 1.35;
-      margin-bottom: 0.35rem;
-      display: -webkit-box;
-      -webkit-line-clamp: 2;
-      -webkit-box-orient: vertical;
-      overflow: hidden;
+      font-family: var(--font-body);
+      font-size: var(--text-sm);
+      font-weight: 500;
+      line-height: 1.4;
+      letter-spacing: 0;
+      color: var(--color-ink);
     }
 
     .prod-subtitle {
-      font-size: 0.8rem;
-      color: var(--text-muted);
-      margin-bottom: 0.85rem;
+      font-size: var(--text-xs);
+      color: var(--color-muted);
+      line-height: 1.35;
     }
 
     .prod-price-box {
-      margin-top: auto;
-      padding-top: 0.75rem;
-      border-top: 1px dashed var(--border-color);
       display: flex;
       align-items: baseline;
       justify-content: space-between;
-      margin-bottom: 1rem;
+      gap: var(--space-xs);
+      padding-top: var(--space-xs);
+      margin-top: auto;
+      border-top: var(--rule-hair) solid var(--color-rule);
     }
 
     .price-label {
-      font-size: 0.78rem;
-      color: var(--text-muted);
-      font-weight: 500;
+      font-size: var(--text-xs);
+      color: var(--color-muted);
     }
 
     .price-amount {
-      font-size: 1.35rem;
-      font-weight: 800;
-      color: var(--accent);
+      font-family: var(--font-outlier);
       font-variant-numeric: tabular-nums;
+      font-size: var(--text-lg);
+      font-weight: 500;
+      color: var(--color-ink);
     }
 
-    /* WHATSAPP CTA BUTTON */
     .btn-wa-order {
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 0.5rem;
-      background: var(--whatsapp-green);
-      color: #042f1a;
+      gap: var(--space-xs);
+      height: 40px;
+      padding-inline: var(--space-md);
+      margin-top: var(--space-xs);
+      border-radius: var(--radius-input);
+      border: var(--rule-hair) solid var(--color-accent-deep);
+      background: linear-gradient(var(--color-accent), var(--color-accent-deep));
+      box-shadow: inset 0 1px 0 color-mix(in oklab, var(--glint) 28%, transparent), 0 2px 0 var(--color-accent-deep);
+      color: var(--color-accent-ink);
+      font-size: var(--text-sm);
+      font-weight: 500;
       text-decoration: none;
-      padding: 0.75rem 1rem;
-      border-radius: 8px;
-      font-size: 0.92rem;
-      font-weight: 700;
-      width: 100%;
-      border: none;
-      cursor: pointer;
-      transition: all 0.2s ease;
-      box-shadow: 0 4px 12px rgba(37, 211, 102, 0.25);
+      white-space: nowrap;
+      transition: background-color var(--dur-micro) var(--ease-out), transform var(--dur-micro) var(--ease-out);
     }
 
     .btn-wa-order:hover {
-      background: var(--whatsapp-hover);
-      color: #ffffff;
-      transform: translateY(-1px);
-      box-shadow: 0 6px 16px rgba(37, 211, 102, 0.35);
+      background: var(--color-accent-deep);
+    }
+
+    .btn-wa-order:active {
+      transform: translateY(2px);
     }
 
     .btn-wa-order svg {
-      width: 18px;
-      height: 18px;
+      width: 16px;
+      height: 16px;
       fill: currentColor;
+      flex-shrink: 0;
     }
 
-    /* EMPTY STATE */
     .empty-state {
       text-align: center;
-      padding: 4rem 1.5rem;
-      background: var(--bg-card);
-      border: 1px solid var(--border-color);
-      border-radius: 14px;
-      max-width: 600px;
-      margin: 2rem auto;
+      padding: var(--space-2xl) var(--space-lg);
+      background-color: var(--color-surface);
+      border: var(--rule-hair) solid var(--color-rule);
+      border-radius: var(--radius-card);
     }
 
-    .empty-icon {
-      font-size: 3rem;
-      margin-bottom: 1rem;
+    .empty-svg {
+      margin-inline: auto;
+      margin-bottom: var(--space-sm);
+      color: var(--color-muted);
     }
 
     .empty-title {
-      font-size: 1.25rem;
-      font-weight: 700;
-      margin-bottom: 0.5rem;
+      font-size: var(--text-lg);
+      margin-bottom: var(--space-2xs);
     }
 
     .empty-desc {
-      color: var(--text-muted);
-      font-size: 0.9rem;
+      font-size: var(--text-sm);
+      color: var(--color-muted);
+      margin-inline: auto;
     }
 
-    /* FOOTER */
     .catalog-footer {
-      background: #070a12;
-      border-top: 1px solid var(--border-color);
-      padding: 2rem 1.5rem;
-      text-align: center;
-      font-size: 0.82rem;
-      color: var(--text-muted);
-      margin-top: auto;
+      border-top: var(--rule-hair) solid var(--color-rule);
+      background-color: var(--color-surface);
+      padding-block: var(--space-xl);
     }
 
     .footer-brand {
+      font-family: var(--font-display);
       font-weight: 700;
-      color: #ffffff;
-      margin-bottom: 0.25rem;
+      font-size: var(--text-md);
+      color: var(--color-ink);
+      margin-bottom: var(--space-2xs);
     }
 
-    /* RESPONSIVE */
-    @media (max-width: 640px) {
-      .header-container {
-        flex-direction: column;
-        align-items: flex-start;
-      }
-      .hero-title {
-        font-size: 1.6rem;
-      }
-      .filter-toolbar {
-        flex-direction: column;
-        align-items: stretch;
-      }
+    .footer-note {
+      font-size: var(--text-sm);
+      color: var(--color-muted);
+    }
+
+    @media (max-width: 68rem) {
       .catalog-grid {
-        grid-template-columns: 1fr;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 56rem) {
+      .catalog-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: var(--space-md);
+      }
+    }
+
+    @media (max-width: 36rem) {
+      .brand-subtitle {
+        display: none;
+      }
+
+      .catalog-grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
       }
     }
   </style>
@@ -494,19 +521,19 @@
 
   <!-- HEADER -->
   <header class="catalog-header">
-    <div class="header-container">
+    <div class="container header-container">
       <div class="brand-wrap">
-        <div class="brand-logo" style="background:#ffffff;padding:3px;border-radius:11px;">
-          <img src="/static/logo-icon.png" alt="KipuStock" style="width:100%;height:100%;object-fit:contain;display:block;border-radius:8px;">
+        <div class="brand-logo">
+          <img src="/static/logo-icon.png" alt="" width="36" height="36">
         </div>
         <div>
-          <h1 class="brand-title">KIPU<span>STOCK</span></h1>
-          <p class="brand-subtitle">Technology & Commerce</p>
+          <h1 class="brand-title">KipuStock</h1>
+          <p class="brand-subtitle">Catálogo oficial y almacén</p>
         </div>
       </div>
 
       <div class="header-controls">
-        <div class="currency-toggle">
+        <div class="currency-toggle" role="group" aria-label="Moneda">
           <button type="button" class="curr-btn active" data-curr="PEN">PEN (S/)</button>
           <button type="button" class="curr-btn" data-curr="USD">USD ($)</button>
         </div>
@@ -516,51 +543,60 @@
 
   <!-- HERO -->
   <section class="catalog-hero">
-    <h2 class="hero-title">Mercadería Disponible con Entrega Inmediata</h2>
-    <p class="hero-desc">Explora nuestros productos verificados en almacén. Puedes solicitar tu compra directamente por WhatsApp con confirmación al instante.</p>
+    <div class="container">
+      <h2 class="hero-title">Mercadería Disponible con Entrega Inmediata</h2>
+      <p class="hero-desc">Explora nuestros productos verificados en almacén y solicita tu pedido directamente por WhatsApp con confirmación inmediata.</p>
 
-    <!-- BARRA DE BÚSQUEDA Y FILTROS -->
-    <div class="filter-toolbar">
-      <div class="search-box">
-        <svg class="search-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <circle cx="11" cy="11" r="8"></circle>
-          <path d="m21 21-4.3-4.3"></path>
-        </svg>
-        <input type="text" id="catalogSearchInput" class="search-input" placeholder="Buscar por nombre, modelo o categoría...">
-      </div>
+      <!-- BARRA DE BÚSQUEDA Y FILTROS -->
+      <div class="filter-toolbar">
+        <div class="search-box">
+          <svg class="search-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <circle cx="11" cy="11" r="8"></circle>
+            <path d="m21 21-4.3-4.3"></path>
+          </svg>
+          <input type="search" id="catalogSearchInput" class="search-input" aria-label="Buscar en el catálogo" placeholder="Buscar por nombre, modelo o código…">
+        </div>
 
-      <div class="state-filter-chips">
-        <button class="filter-chip active" data-estado="all">Todos</button>
-        <button class="filter-chip" data-estado="Nuevo">Nuevo</button>
-        <button class="filter-chip" data-estado="Saldo">Saldo</button>
-        <button class="filter-chip" data-estado="Liquidación">Liquidación</button>
-        <button class="filter-chip" data-estado="Bajo Pedido" style="color: #38bdf8; border-color: rgba(56, 189, 248, 0.4);">⏳ Por Encargo (24-48h)</button>
+        <div class="state-filter-chips">
+          <button type="button" class="filter-chip active" data-estado="all">Todos</button>
+          <button type="button" class="filter-chip" data-estado="Nuevo">Nuevo</button>
+          <button type="button" class="filter-chip" data-estado="Saldo">Saldo</button>
+          <button type="button" class="filter-chip" data-estado="Liquidación">Liquidación</button>
+          <button type="button" class="filter-chip" data-estado="Bajo Pedido">Por encargo (24-48h)</button>
+        </div>
       </div>
     </div>
   </section>
 
   <!-- GRID DE PRODUCTOS -->
   <main class="catalog-main">
-    <div class="catalog-meta-info">
-      <span id="catalogCountText">Cargando productos disponibles...</span>
-      <span>⚡ Stock en tiempo real</span>
-    </div>
+    <div class="container">
+      <div class="catalog-meta-info">
+        <span id="catalogCountText" role="status">Cargando productos disponibles…</span>
+        <span class="catalog-live-note">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+          Stock en tiempo real
+        </span>
+      </div>
 
-    <div id="catalogGrid" class="catalog-grid">
-      <!-- Se puebla dinámicamente con JavaScript -->
-    </div>
+      <div id="catalogGrid" class="catalog-grid">
+        <!-- Se puebla dinámicamente con JavaScript -->
+      </div>
 
-    <div id="catalogEmptyState" class="empty-state" style="display: none;">
-      <div class="empty-icon">📦</div>
-      <h3 class="empty-title">No hay productos disponibles</h3>
-      <p class="empty-desc">No se encontraron artículos con stock disponible que coincidan con los filtros seleccionados.</p>
+      <div id="catalogEmptyState" class="empty-state" style="display: none;">
+        <svg class="empty-svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>
+        <h3 class="empty-title">No hay productos disponibles</h3>
+        <p class="empty-desc">No se encontraron artículos con stock disponible que coincidan con los filtros seleccionados.</p>
+      </div>
     </div>
   </main>
 
   <!-- FOOTER -->
   <footer class="catalog-footer">
-    <p class="footer-brand">KipuStock Almacén & Catálogo Digital</p>
-    <p>Todos los pedidos se coordinan y despachan mediante atención personalizada por WhatsApp.</p>
+    <div class="container">
+      <p class="footer-brand">KipuStock Almacén y Catálogo Digital</p>
+      <p class="footer-note">Todos los pedidos se coordinan y despachan mediante atención personalizada por WhatsApp.</p>
+    </div>
   </footer>
 
   <script>
@@ -570,18 +606,16 @@
     let activeFilterEstado = 'all';
     let searchQuery = '';
 
-    const PLACEHOLDER_IMG = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='220' viewBox='0 0 300 220'%3E%3Crect width='300' height='220' fill='%23131c2e'/%3E%3Cpath d='M110 140l25-30 20 25 30-40 35 45H110z' fill='%2323334e'/%3E%3Ccircle cx='140' cy='85' r='12' fill='%2323334e'/%3E%3Ctext x='150' y='180' font-family='sans-serif' font-size='13' fill='%2364748b' text-anchor='middle'%3EKipuStock Producto%3C/text%3E%3C/svg%3E";
+    const PLACEHOLDER_IMG = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='220' viewBox='0 0 300 220'%3E%3Crect width='300' height='220' fill='%23f4f2ec'/%3E%3Cpath d='M110 140l25-30 20 25 30-40 35 45H110z' fill='%23d4ddd7'/%3E%3Ccircle cx='140' cy='85' r='12' fill='%23d4ddd7'/%3E%3C/svg%3E";
 
-    // Formatear precio
-    function formatPrice(amountPen) {
+    function formatDisplayPrice(amountPen) {
       if (currentCurrency === 'USD') {
         const val = amountPen / EXCHANGE_RATE;
-        return '$ ' + val.toFixed(2);
+        return '$ ' + val.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
       }
-      return 'S/ ' + amountPen.toFixed(2);
+      return 'S/ ' + Number(amountPen || 0).toLocaleString('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     }
 
-    // Cargar catálogo desde la API
     async function loadCatalog() {
       try {
         const res = await fetch('/api/catalogo');
@@ -594,7 +628,6 @@
       }
     }
 
-    // Renderizar tarjetas
     function renderCatalog() {
       const grid = document.getElementById('catalogGrid');
       const emptyState = document.getElementById('catalogEmptyState');
@@ -633,43 +666,50 @@
         let estadoLabel = prod.estado || 'Nuevo';
         if (isOnDemand) {
           badgeClass = 'badge-bajopedido';
-          estadoLabel = '⏳ Por Encargo';
+          estadoLabel = 'Por encargo';
         } else if (estadoLower.includes('saldo')) {
           badgeClass = 'badge-saldo';
+          estadoLabel = 'Saldo';
         } else if (estadoLower.includes('liquid')) {
           badgeClass = 'badge-liquidacion';
+          estadoLabel = 'Liquidación';
         }
 
         const imgSrc = (prod.foto_url && !prod.foto_url.includes('unsplash.com')) ? prod.foto_url : PLACEHOLDER_IMG;
-        const priceStr = formatPrice(prod.precio_venta);
+        const rawPriceStr = currentCurrency === 'USD'
+          ? '$ ' + (prod.precio_venta / EXCHANGE_RATE).toFixed(2)
+          : 'S/ ' + prod.precio_venta.toFixed(2);
+        const displayPriceStr = formatDisplayPrice(prod.precio_venta);
+        const isVehicle = Boolean((prod.sku && prod.sku.startsWith('AUTO-')) || (prod.categoria && prod.categoria.toLowerCase().includes('veh')));
 
-        const skuText = prod.sku ? (isOnDemand ? `Código: ${prod.sku} (Bajo Pedido)` : `SKU: ${prod.sku}`) : (prod.modelo ? 'Modelo: ' + prod.modelo : 'Entrega Garantizada');
-        const stockTagText = isOnDemand ? '🚚 A Pedido (Entrega 24-48h)' : `Stock: ${prod.stock} unid.`;
+        const skuText = prod.sku ? (isOnDemand ? `Código: ${prod.sku}` : `SKU: ${prod.sku}`) : (prod.modelo ? 'Modelo: ' + prod.modelo : 'Entrega garantizada');
+        const stockTagText = isOnDemand ? 'Entrega 24-48h' : `Stock: ${prod.stock} unid.`;
 
-        // Mensaje prellenado para WhatsApp
         const waMsg = isOnDemand
-          ? `¡Hola! Vi en su catálogo el producto POR ENCARGO: *${prod.nombre}* (${skuText})\nPrecio: *${priceStr}*\nModalidad: Pago Contraentrega al recibir en 24-48 hrs.`
-          : `¡Hola! Vi en su catálogo web el producto: *${prod.nombre}* (${prod.estado})\nPrecio: *${priceStr}*\n¿Sigue disponible para coordinar la entrega o envío? Gracias.`;
+          ? `¡Hola! Vi en su catálogo el producto POR ENCARGO: *${prod.nombre}* (${prod.sku ? `Código: ${prod.sku} (Bajo Pedido)` : skuText})\nPrecio: *${rawPriceStr}*\nModalidad: Pago Contraentrega al recibir en 24-48 hrs.`
+          : `¡Hola! Vi en su catálogo web el producto: *${prod.nombre}* (${prod.estado})\nPrecio: *${rawPriceStr}*\n¿Sigue disponible para coordinar la entrega o envío? Gracias.`;
         const waUrl = `https://wa.me/?text=${encodeURIComponent(waMsg)}`;
 
         return `
           <article class="prod-card">
-            <div class="prod-img-wrap">
+            <div class="prod-img-wrap ${isVehicle ? 'is-cover' : ''}">
               <span class="prod-badge-estado ${badgeClass}">${estadoLabel}</span>
-              <img class="prod-img" src="${imgSrc}" alt="${prod.nombre}" onerror="this.onerror=null; this.src='${PLACEHOLDER_IMG}'" loading="lazy" />
-              <span class="prod-stock-tag" style="${isOnDemand ? 'color:#38bdf8; background:rgba(14,165,233,0.15); border:1px solid rgba(14,165,233,0.3);' : ''}">${stockTagText}</span>
+              <img class="prod-img" src="${imgSrc}" alt="${prod.nombre}" width="320" height="320" onerror="this.onerror=null; this.src='${PLACEHOLDER_IMG}'" loading="lazy" />
             </div>
             <div class="prod-body">
               <h3 class="prod-title" title="${prod.nombre}">${prod.nombre}</h3>
-              <p class="prod-subtitle">${skuText}</p>
+              <div class="prod-meta-row">
+                <span class="prod-meta-seg">${skuText}</span>
+                <span class="prod-meta-seg">${stockTagText}</span>
+              </div>
               
               <div class="prod-price-box">
-                <span class="price-label">${isOnDemand ? 'Precio por encargo:' : 'Precio al contado:'}</span>
-                <span class="price-amount">${priceStr}</span>
+                <span class="price-label">${isOnDemand ? 'Precio por encargo' : 'Precio al contado'}</span>
+                <span class="price-amount">${displayPriceStr}</span>
               </div>
 
               <a href="${waUrl}" target="_blank" rel="noopener noreferrer" class="btn-wa-order">
-                <svg viewBox="0 0 24 24"><path d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946.003-6.556 5.338-11.891 11.893-11.891 3.181.001 6.167 1.24 8.413 3.488 2.245 2.248 3.481 5.236 3.48 8.414-.003 6.557-5.338 11.892-11.893 11.892-1.99-.001-3.951-.5-5.688-1.448l-6.305 1.654zm6.597-3.807c1.676.995 3.276 1.591 5.392 1.592 5.448 0 9.886-4.434 9.889-9.885.002-5.462-4.415-9.89-9.881-9.892-5.452 0-9.887 4.434-9.889 9.884-.001 2.225.651 3.891 1.746 5.634l-.999 3.648 3.742-.981zm11.387-5.464c-.074-.124-.272-.198-.57-.347-.297-.149-1.758-.868-2.031-.967-.272-.099-.47-.149-.669.149-.198.297-.768.967-.941 1.165-.173.198-.347.223-.644.074-.297-.149-1.255-.462-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.297-.347.446-.521.151-.172.2-.296.3-.495.099-.198.05-.372-.025-.521-.075-.148-.669-1.611-.916-2.206-.242-.579-.487-.501-.669-.51l-.57-.01c-.198 0-.52.074-.792.372s-1.04 1.016-1.04 2.479 1.065 2.876 1.213 3.074c.149.198 2.095 3.2 5.076 4.487.709.306 1.263.489 1.694.626.712.226 1.36.194 1.872.118.571-.085 1.758-.719 2.006-1.413.248-.695.248-1.29.173-1.414z"/></svg>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946.003-6.556 5.338-11.891 11.893-11.891 3.181.001 6.167 1.24 8.413 3.488 2.245 2.248 3.481 5.236 3.48 8.414-.003 6.557-5.338 11.892-11.893 11.892-1.99-.001-3.951-.5-5.688-1.448l-6.305 1.654zm6.597-3.807c1.676.995 3.276 1.591 5.392 1.592 5.448 0 9.886-4.434 9.889-9.885.002-5.462-4.415-9.89-9.881-9.892-5.452 0-9.887 4.434-9.889 9.884-.001 2.225.651 3.891 1.746 5.634l-.999 3.648 3.742-.981zm11.387-5.464c-.074-.124-.272-.198-.57-.347-.297-.149-1.758-.868-2.031-.967-.272-.099-.47-.149-.669.149-.198.297-.768.967-.941 1.165-.173.198-.347.223-.644.074-.297-.149-1.255-.462-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.297-.347.446-.521.151-.172.2-.296.3-.495.099-.198.05-.372-.025-.521-.075-.148-.669-1.611-.916-2.206-.242-.579-.487-.501-.669-.51l-.57-.01c-.198 0-.52.074-.792.372s-1.04 1.016-1.04 2.479 1.065 2.876 1.213 3.074c.149.198 2.095 3.2 5.076 4.487.709.306 1.263.489 1.694.626.712.226 1.36.194 1.872.118.571-.085 1.758-.719 2.006-1.413.248-.695.248-1.29.173-1.414z"/></svg>
                 <span>Pedir por WhatsApp</span>
               </a>
             </div>
@@ -678,13 +718,11 @@
       }).join('');
     }
 
-    // Manejar buscador
     document.getElementById('catalogSearchInput').addEventListener('input', (e) => {
       searchQuery = e.target.value.trim();
       renderCatalog();
     });
 
-    // Manejar filtros por chip
     document.querySelectorAll('.filter-chip').forEach(btn => {
       btn.addEventListener('click', () => {
         document.querySelectorAll('.filter-chip').forEach(b => b.classList.remove('active'));
@@ -694,7 +732,6 @@
       });
     });
 
-    // Manejar cambio de moneda
     document.querySelectorAll('.curr-btn').forEach(btn => {
       btn.addEventListener('click', () => {
         document.querySelectorAll('.curr-btn').forEach(b => b.classList.remove('active'));
@@ -704,7 +741,6 @@
       });
     });
 
-    // Inicializar
     loadCatalog();
   </script>
 </body>

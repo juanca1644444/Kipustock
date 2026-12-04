@@ -3935,7 +3935,7 @@ def serve_opengraph_listing_page(listing_id: int, request: Request, db: Session 
 
     if not prod or (prod.estado_moderacion and prod.estado_moderacion != "Aprobado"):
         return HTMLResponse(
-            content=f'<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8"><meta http-equiv="refresh" content="0;url=/tienda"><title>KipuStock Marketplace</title></head><body>Redirigiendo a <a href="/tienda">KipuStock</a>...</body></html>',
+            content='<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8"><meta http-equiv="refresh" content="0;url=/tienda"><title>KipuStock Marketplace</title><link rel="stylesheet" href="/static/tokens.css?v=2.0"><link rel="stylesheet" href="/static/base.css?v=2.0"></head><body style="display:flex;align-items:center;justify-content:center;min-height:100dvh;padding:24px;"><p>Redirigiendo a <a href="/tienda">KipuStock</a>…</p></body></html>',
             status_code=200,
         )
 
@@ -3986,13 +3986,22 @@ def serve_opengraph_listing_page(listing_id: int, request: Request, db: Session 
   {image_meta}
   <meta name="twitter:card" content="summary_large_image">
   <meta http-equiv="refresh" content="0;url={target_url}">
+  <link rel="stylesheet" href="/static/tokens.css?v=2.0">
+  <link rel="stylesheet" href="/static/base.css?v=2.0">
+  <style>
+    body {{ display: flex; align-items: center; justify-content: center; min-height: 100dvh; padding: var(--space-lg); }}
+    .og-redirect-box {{ text-align: center; max-width: 34rem; background: var(--color-surface); border: var(--rule-hair) solid var(--color-rule); border-radius: var(--radius-card); padding: var(--space-xl); }}
+    .og-redirect-title {{ font-size: var(--text-xl); margin-bottom: var(--space-xs); color: var(--color-ink); }}
+    .og-redirect-sub {{ font-size: var(--text-sm); color: var(--color-muted); margin-bottom: var(--space-md); }}
+    .og-redirect-link {{ display: inline-flex; align-items: center; justify-content: center; height: 40px; padding-inline: var(--space-md); border-radius: var(--radius-input); border: var(--rule-hair) solid var(--color-accent-deep); background: var(--color-accent); color: var(--color-accent-ink); font-size: var(--text-sm); font-weight: 500; text-decoration: none; }}
+  </style>
   <script>window.location.replace({json.dumps(target_url)});</script>
 </head>
-<body style="font-family:Inter,sans-serif;background:#0f172a;color:#f8fafc;display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0;">
-  <div style="text-align:center;padding:2rem;">
-    <h1 style="font-size:1.3rem;">{og_title}</h1>
-    <p style="color:#94a3b8;">Abriendo ficha en KipuStock Marketplace...</p>
-    <a href="{target_url}" style="color:#38bdf8;">Continuar al anuncio →</a>
+<body>
+  <div class="og-redirect-box">
+    <h1 class="og-redirect-title">{og_title}</h1>
+    <p class="og-redirect-sub">Abriendo ficha en KipuStock Marketplace…</p>
+    <a href="{target_url}" class="og-redirect-link">Abrir ficha del anuncio</a>
   </div>
 </body>
 </html>"""

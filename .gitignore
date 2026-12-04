@@ -63,3 +63,7 @@ bin/*.exe
 .idea/
 .DS_Store
 Thumbs.db
+
+# 9. Artefactos locales de auditoría visual (Hallmark / sloplint)
+.hallmark/
+frontend/.hallmark/

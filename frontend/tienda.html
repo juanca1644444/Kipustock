@@ -3,60 +3,68 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Tienda Oficial KipuStock - Catálogo & Pedidos Online</title>
+  <title>Tienda Oficial KipuStock: Catálogo y Pedidos en Línea</title>
+  <meta name="description" content="Catálogo oficial de KipuStock con stock verificado en almacén, precios directos en Soles y Dólares, pago contra entrega y atención inmediata por WhatsApp.">
   <link rel="icon" type="image/png" href="/static/favicon.png">
   <meta property="og:image" content="/static/logo-kipustock.jpg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/static/tienda.css?v=1.6">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Instrument+Sans:wght@400;500&family=Schibsted+Grotesk:wght@700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/tienda.css?v=2.0">
+  <style>
+/* Hallmark · shape: app screen · genre: modern-minimal · theme: Dose (deal 2/3, seed commercial-inventory-price-arbitrage-8792·745f09e4·2026-12-04·r0) · redesign: full
+ * nav: search-led bar · footer: mast · imagery: the product · signature: daylight product wells with DM Mono tabular PEN/USD tags · dose: white
+ * axes: light/grotesk-sans/chromatic-green · posture: committed · contrast: pass · fold: pass · v2.0.0 */
+/* Hallmark · pre-emit critique: P5 H5 E5 S4 R5 V5 · weakest: S, generic dark catalog cards replaced with daylight paper wells and tabular PEN/USD price tags */
+html, body { overflow-x: clip; }
+:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+button { white-space: nowrap; }
+button:active { transform: translateY(1px); }
+button:disabled { opacity: 0.55; cursor: not-allowed; }
+  </style>
 </head>
 <body>
 
   <!-- ENCABEZADO / NAVBAR -->
   <header class="store-header">
-    <div class="store-header-inner">
-      <a href="/tienda" class="brand-wrap">
-        <div class="brand-logo" style="background:#ffffff;padding:3px;border-radius:11px;box-shadow:0 2px 10px rgba(37,99,235,0.28);">
-          <img src="/static/logo-icon.png" alt="KipuStock" style="width:100%;height:100%;object-fit:contain;display:block;border-radius:8px;">
+    <div class="container store-header-inner">
+      <a href="/tienda" class="brand-wrap" aria-label="Inicio KipuStock Store">
+        <div class="brand-logo">
+          <img src="/static/logo-icon.png" alt="" width="36" height="36">
         </div>
-        <div>
-          <h1 class="brand-title" id="brandStoreName">KIPU<span>STOCK</span></h1>
-          <p class="brand-sub">Technology & Commerce</p>
+        <div class="brand-text">
+          <h1 class="brand-title" id="brandStoreName">KipuStock Store</h1>
+          <p class="brand-sub">Comercio directo y stock verificado</p>
         </div>
       </a>
 
       <!-- BUSCADOR EN CABECERA -->
       <div class="header-search">
-        <svg class="header-search-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <svg class="header-search-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
           <circle cx="11" cy="11" r="8"></circle>
           <path d="m21 21-4.3-4.3"></path>
         </svg>
-        <input type="text" id="storeSearchInput" placeholder="Buscar por nombre, modelo, categoría...">
+        <input type="search" id="storeSearchInput" aria-label="Buscar en la tienda" placeholder="Buscar por nombre, modelo o categoría…">
       </div>
 
       <div class="header-right">
-        <!-- ENLACE A FACEBOOK KIPUSTOCK -->
         <a href="https://www.facebook.com/profile.php?id=61596778756883" target="_blank" rel="noopener noreferrer" class="btn-fb-page" id="btnHeaderFacebook" title="Visitar nuestra página oficial en Facebook">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/></svg>
-          <span id="headerFbLabel">KIPUSTOCK</span>
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/></svg>
+          <span id="headerFbLabel">Facebook</span>
         </a>
 
-        <!-- BOTÓN PUBLICAR / VENDER AUTO -->
         <button type="button" class="btn-sell-vehicle" id="btnOpenSellVehicle">
-          <span>🚗</span>
-          <span>+ Vender mi Auto</span>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"/><circle cx="7" cy="17" r="2"/><path d="M9 17h6"/><circle cx="17" cy="17" r="2"/></svg>
+          <span>Vender auto</span>
         </button>
 
-        <!-- SELECTOR DE MONEDA -->
-        <div class="currency-toggle">
+        <div class="currency-toggle" role="group" aria-label="Moneda">
           <button type="button" class="curr-btn active" data-curr="PEN">PEN (S/)</button>
           <button type="button" class="curr-btn" data-curr="USD">USD ($)</button>
         </div>
 
-        <!-- BOTÓN CARRITO -->
         <button type="button" class="btn-open-cart" id="btnOpenCart">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
             <circle cx="8" cy="21" r="1"></circle>
             <circle cx="19" cy="21" r="1"></circle>
             <path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"></path>
@@ -68,252 +76,265 @@
     </div>
   </header>
 
-  <!-- FRANJA COMPACTA DE CONFIANZA (VISUAL-FIRST) -->
-  <section class="store-banner store-banner-compact">
-    <div class="banner-inner banner-inner-compact">
+  <!-- FRANJA DE CONFIANZA Y PRESENTACIÓN -->
+  <section class="store-banner">
+    <div class="container banner-inner">
       <div class="banner-compact-left">
-        <span class="banner-welcome" id="bannerWelcome">KipuStock</span>
-        <span class="banner-sub" id="bannerDesc">Compra y venta directa con garantía</span>
+        <span class="banner-welcome" id="bannerWelcome">KipuStock Store</span>
+        <span class="banner-sub" id="bannerDesc">Compra y venta directa con garantía verificada en almacén.</span>
       </div>
-      <div class="trust-badges-row trust-badges-compact">
-        <span class="trust-badge">🚚 Envío Rápido</span>
-        <span class="trust-badge">⚡ Stock Real</span>
-        <span class="trust-badge">💳 Yape / Plin / WhatsApp</span>
+      <div class="trust-badges-row">
+        <span class="trust-badge">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M5 18H3c-.6 0-1-.4-1-1V7c0-.6.4-1 1-1h10c.6 0 1 .4 1 1v11"/><path d="M14 9h4l4 4v4c0 .6-.4 1-1 1h-2"/><circle cx="7" cy="18" r="2"/><path d="M15 18H9"/><circle cx="17" cy="18" r="2"/></svg>
+          Despacho 24 a 48 h
+        </span>
+        <span class="trust-badge">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+          Stock verificado
+        </span>
+        <span class="trust-badge">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect width="20" height="14" x="2" y="5" rx="2"/><line x1="2" x2="22" y1="10" y2="10"/></svg>
+          Contra entrega, Yape o Plin
+        </span>
       </div>
     </div>
   </section>
 
   <!-- CONTENIDO PRINCIPAL -->
   <main class="store-main">
-    <!-- BANNER DE OFERTA PROMOCIONAL ACTIVADA -->
-    <div id="promoOfferBanner" class="promo-offer-banner" style="display: none; background: linear-gradient(135deg, #1e293b, #0f172a); border: 2px solid #10b981; border-radius: 12px; padding: 1rem 1.25rem; margin-bottom: 1.5rem; box-shadow: 0 4px 20px rgba(16, 185, 129, 0.2); align-items: center; justify-content: space-between; gap: 1rem;">
-      <div style="display: flex; align-items: center; gap: 0.75rem;">
-        <span style="font-size: 1.8rem;">🔥</span>
-        <div>
-          <h4 style="margin: 0; color: #10b981; font-size: 1.05rem; font-weight: 700;">¡Precio Promocional de Campaña Aplicado!</h4>
-          <p id="promoOfferDesc" style="margin: 2px 0 0; color: #cbd5e1; font-size: 0.88rem;">Se ha activado el descuento especial para tu compra directa.</p>
+    <div class="container">
+      <!-- BANNER DE OFERTA PROMOCIONAL ACTIVADA -->
+      <div id="promoOfferBanner" class="promo-offer-banner" style="display: none;">
+        <div class="promo-offer-left">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>
+          <div>
+            <h2 class="promo-offer-title">¡Precio Promocional de Campaña Aplicado!</h2>
+            <p id="promoOfferDesc" class="promo-offer-desc">Se ha activado el descuento especial para tu compra directa.</p>
+          </div>
         </div>
-      </div>
-      <span style="background: rgba(16, 185, 129, 0.2); color: #34d399; font-weight: 700; font-size: 0.82rem; padding: 6px 14px; border-radius: 20px; border: 1px solid rgba(16, 185, 129, 0.4); white-space: nowrap;">⚡ OFERTA ACTIVA</span>
-    </div>
-
-    <!-- BARRA DE CATEGORÍAS MARKETPLACE -->
-    <section class="mkt-categories-bar" id="mktCategoriesBar" aria-label="Categorías de KipuStock Marketplace">
-      <!-- Poblado dinámicamente desde /api/marketplace/categories -->
-    </section>
-
-    <!-- PANEL DE FILTROS AVANZADOS PARA AUTOS (Estilo Facebook Marketplace) -->
-    <section class="vehicle-filters-panel" id="vehicleFiltersPanel" style="display: none;">
-      <div class="vf-top-row">
-        <div>
-          <h3 class="vf-title">🚗 Compra y Venta de Autos</h3>
-          <p class="vf-sub">Filtra por carrocería, marca, año, precio, transmisión o ciudad.</p>
-        </div>
-        <div class="vf-top-actions">
-          <button type="button" class="btn-vf-reset" id="btnResetVehicleFilters">Limpiar filtros</button>
-          <button type="button" class="btn-sell-vehicle-sm" id="btnBannerSellVehicle">+ Publicar mi Auto</button>
-        </div>
+        <span class="promo-offer-pill">Oferta activa</span>
       </div>
 
-      <!-- Subcategorías de carrocería -->
-      <div class="vf-subcats" id="vfSubcatsRow"></div>
+      <!-- BARRA DE CATEGORÍAS MARKETPLACE -->
+      <nav class="mkt-categories-bar" id="mktCategoriesBar" aria-label="Categorías de KipuStock Marketplace">
+        <!-- Poblado dinámicamente desde /api/marketplace/categories -->
+      </nav>
 
-      <!-- Filtros combinables -->
-      <div class="vf-grid">
-        <div class="vf-field">
-          <label for="vfMarca">Marca</label>
-          <select id="vfMarca"><option value="">Todas las marcas</option></select>
+      <!-- PANEL DE FILTROS AVANZADOS PARA AUTOS -->
+      <section class="vehicle-filters-panel" id="vehicleFiltersPanel" style="display: none;">
+        <div class="vf-top-row">
+          <div>
+            <h2 class="vf-title">Compra y Venta de Autos</h2>
+            <p class="vf-sub">Filtra por carrocería, marca, año, precio, transmisión o ciudad.</p>
+          </div>
+          <div class="vf-top-actions">
+            <button type="button" class="btn-vf-reset" id="btnResetVehicleFilters">Limpiar filtros</button>
+            <button type="button" class="btn-sell-vehicle-sm" id="btnBannerSellVehicle">Publicar auto</button>
+          </div>
         </div>
-        <div class="vf-field">
-          <label for="vfAnioMin">Año mín.</label>
-          <input type="number" id="vfAnioMin" placeholder="Ej. 2015" min="1960" max="2030">
+
+        <div class="vf-subcats" id="vfSubcatsRow"></div>
+
+        <div class="vf-grid">
+          <div class="vf-field">
+            <label for="vfMarca">Marca</label>
+            <select id="vfMarca"><option value="">Todas las marcas</option></select>
+          </div>
+          <div class="vf-field">
+            <label for="vfAnioMin">Año mín.</label>
+            <input type="number" id="vfAnioMin" placeholder="Ej. 2015" min="1960" max="2030">
+          </div>
+          <div class="vf-field">
+            <label for="vfAnioMax">Año máx.</label>
+            <input type="number" id="vfAnioMax" placeholder="Ej. 2026" min="1960" max="2030">
+          </div>
+          <div class="vf-field">
+            <label for="vfPrecioMin">Precio mín.</label>
+            <input type="number" id="vfPrecioMin" placeholder="Mín." min="0">
+          </div>
+          <div class="vf-field">
+            <label for="vfPrecioMax">Precio máx.</label>
+            <input type="number" id="vfPrecioMax" placeholder="Máx." min="0">
+          </div>
+          <div class="vf-field">
+            <label for="vfTransmision">Transmisión</label>
+            <select id="vfTransmision"><option value="">Todas</option></select>
+          </div>
+          <div class="vf-field">
+            <label for="vfCombustible">Combustible</label>
+            <select id="vfCombustible"><option value="">Todos</option></select>
+          </div>
+          <div class="vf-field">
+            <label for="vfUbicacion">Ciudad / Distrito</label>
+            <input type="text" id="vfUbicacion" placeholder="Ej. Lima, Arequipa…">
+          </div>
+          <div class="vf-field">
+            <label for="vfSort">Ordenar por</label>
+            <select id="vfSort">
+              <option value="recientes">Más recientes</option>
+              <option value="precio_asc">Menor precio</option>
+              <option value="precio_desc">Mayor precio</option>
+            </select>
+          </div>
         </div>
-        <div class="vf-field">
-          <label for="vfAnioMax">Año máx.</label>
-          <input type="number" id="vfAnioMax" placeholder="Ej. 2026" min="1960" max="2030">
+      </section>
+
+      <!-- FILTROS Y ESTADO -->
+      <div class="filter-bar" id="generalFilterBar">
+        <div class="state-chips">
+          <button type="button" class="chip-btn active" data-estado="all">Todos</button>
+          <button type="button" class="chip-btn" data-estado="Nuevo">Nuevo</button>
+          <button type="button" class="chip-btn" data-estado="Saldo">Saldo</button>
+          <button type="button" class="chip-btn" data-estado="Liquidación">Liquidación</button>
+          <button type="button" class="chip-btn chip-ondemand" data-estado="Bajo Pedido">Por encargo (24-48h)</button>
         </div>
-        <div class="vf-field">
-          <label for="vfPrecioMin">Precio mín.</label>
-          <input type="number" id="vfPrecioMin" placeholder="Mín." min="0">
-        </div>
-        <div class="vf-field">
-          <label for="vfPrecioMax">Precio máx.</label>
-          <input type="number" id="vfPrecioMax" placeholder="Máx." min="0">
-        </div>
-        <div class="vf-field">
-          <label for="vfTransmision">Transmisión</label>
-          <select id="vfTransmision"><option value="">Todas</option></select>
-        </div>
-        <div class="vf-field">
-          <label for="vfCombustible">Combustible</label>
-          <select id="vfCombustible"><option value="">Todos</option></select>
-        </div>
-        <div class="vf-field">
-          <label for="vfUbicacion">Ciudad / Distrito</label>
-          <input type="text" id="vfUbicacion" placeholder="Ej. Lima, Arequipa...">
-        </div>
-        <div class="vf-field">
-          <label for="vfSort">Ordenar por</label>
-          <select id="vfSort">
-            <option value="recientes">Más recientes</option>
-            <option value="precio_asc">Menor precio</option>
-            <option value="precio_desc">Mayor precio</option>
-          </select>
-        </div>
+        <div class="catalog-count-text" id="catalogCountText" role="status">Cargando productos del almacén…</div>
       </div>
-    </section>
 
-    <!-- FILTROS Y ESTADO -->
-    <div class="filter-bar" id="generalFilterBar">
-      <div class="state-chips">
-        <button type="button" class="chip-btn active" data-estado="all">Todos</button>
-        <button type="button" class="chip-btn" data-estado="Nuevo">Nuevo</button>
-        <button type="button" class="chip-btn" data-estado="Saldo">Saldo</button>
-        <button type="button" class="chip-btn" data-estado="Liquidación">Liquidación</button>
-        <button type="button" class="chip-btn" data-estado="Bajo Pedido" style="color: #38bdf8; border-color: rgba(56, 189, 248, 0.4);">⏳ Por Encargo (24-48h)</button>
+      <!-- GRID DE PRODUCTOS -->
+      <div class="products-grid" id="productsGrid">
+        <!-- Se puebla dinámicamente vía JavaScript -->
       </div>
-      <div class="catalog-count-text" id="catalogCountText">Cargando productos del almacén...</div>
-    </div>
-
-    <!-- GRID DE PRODUCTOS -->
-    <div class="products-grid" id="productsGrid">
-      <!-- Se puebla dinámicamente vía JavaScript -->
     </div>
   </main>
 
   <!-- FOOTER -->
   <footer class="store-footer">
-    <div class="store-footer-inner">
-      <p><strong>KipuStock Store</strong> • Comercio Electrónico & Ventas Directas</p>
-      <p class="footer-copy">Todos los pedidos se confirman en línea y se coordinan vía atención personalizada por WhatsApp.</p>
+    <div class="container store-footer-inner">
+      <div class="footer-brand-block">
+        <strong class="footer-wordmark">KipuStock Store</strong>
+        <p class="footer-copy">Comercio electrónico y ventas directas. Todos los pedidos se confirman en línea y se coordinan por WhatsApp.</p>
+      </div>
+      <div class="footer-links-row">
+        <a href="/tienda">Tienda</a>
+        <a href="https://www.facebook.com/profile.php?id=61596778756883" target="_blank" rel="noopener noreferrer">Facebook oficial</a>
+      </div>
     </div>
   </footer>
 
   <!-- CARRITO LATERAL (DRAWER) -->
   <div class="cart-drawer-overlay" id="cartDrawerOverlay"></div>
-  <aside class="cart-drawer" id="cartDrawer">
+  <aside class="cart-drawer" id="cartDrawer" aria-label="Carrito de compras">
     <div class="drawer-header">
       <div class="drawer-title">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
           <circle cx="8" cy="21" r="1"></circle>
           <circle cx="19" cy="21" r="1"></circle>
           <path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"></path>
         </svg>
-        <span>Tu Carrito</span>
+        <span>Tu carrito</span>
       </div>
       <div class="drawer-header-actions">
         <button type="button" class="btn-drawer-continue-top" id="btnContinueTop" title="Seguir explorando el catálogo">
-          ← Seguir Comprando
+          Seguir comprando
         </button>
-        <button type="button" class="btn-close-drawer" id="btnCloseDrawer" title="Cerrar">&times;</button>
+        <button type="button" class="btn-close-drawer" id="btnCloseDrawer" aria-label="Cerrar carrito" title="Cerrar">&times;</button>
       </div>
     </div>
 
     <div class="drawer-body">
       <!-- Estado vacío -->
       <div class="cart-empty-view" id="cartEmptyView">
-        <div style="font-size: 3rem; margin-bottom: 0.5rem;">🛒</div>
-        <h4 style="color: #ffffff; margin-bottom: 0.25rem;">Tu carrito está vacío</h4>
-        <p style="font-size: 0.85rem; margin-bottom: 1.25rem;">Explora los productos del catálogo y haz clic en "Agregar al Carrito".</p>
+        <svg class="cart-empty-icon" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+          <circle cx="8" cy="21" r="1"></circle>
+          <circle cx="19" cy="21" r="1"></circle>
+          <path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"></path>
+        </svg>
+        <h2 class="cart-empty-title">Tu carrito está vacío</h2>
+        <p class="cart-empty-desc">Explora los productos del catálogo y haz clic en “Agregar” para armar tu pedido.</p>
         <button type="button" class="btn-keep-shopping" id="btnEmptyKeepShopping">
-          Explorar Productos Disponibles
+          Explorar productos disponibles
         </button>
       </div>
 
       <!-- Lista de Ítems -->
-      <div class="cart-items-list" id="cartItemsList">
-        <!-- Renderizado dinámico -->
-      </div>
+      <div class="cart-items-list" id="cartItemsList"></div>
 
-      <!-- Botón para Seguir Comprando / Agregar más productos -->
+      <!-- Botón para Seguir Comprando -->
       <div class="cart-keep-shopping-wrap" id="cartKeepShoppingWrap" style="display: none;">
         <button type="button" class="btn-keep-shopping" id="btnKeepShopping">
-          <span>🛍️</span>
-          <span>+ Seguir Comprando (Agregar más productos)</span>
+          Seguir comprando
         </button>
       </div>
 
-      <!-- Formulario de Checkout sin fricción -->
+      <!-- Formulario de Checkout -->
       <div class="checkout-section" id="checkoutSection" style="display: none;">
-        <h4 class="checkout-title">Datos para la Entrega</h4>
+        <h2 class="checkout-title">Datos para la Entrega</h2>
         <form id="formCheckout">
           <div class="form-field">
-            <label for="custName">Tu Nombre Completo: *</label>
-            <input type="text" id="custName" placeholder="Ej. Juan Pérez" required>
+            <label for="custName">Nombre completo *</label>
+            <input type="text" id="custName" autocomplete="name" placeholder="Ej. Juan Pérez" required>
           </div>
 
           <div class="form-field">
-            <label for="custPhone">Tu Teléfono / WhatsApp: *</label>
-            <input type="tel" id="custPhone" placeholder="Ej. 987654321" required>
+            <label for="custPhone">Teléfono o WhatsApp *</label>
+            <input type="tel" id="custPhone" autocomplete="tel" inputmode="tel" placeholder="Ej. 987654321" required>
           </div>
 
           <div class="form-field">
-            <label for="custAddress">Distrito y Dirección de Entrega: *</label>
-            <input type="text" id="custAddress" placeholder="Ej. Miraflores, Av. Larco 123 Dpto 402" required>
+            <label for="custAddress">Distrito y dirección de entrega *</label>
+            <input type="text" id="custAddress" autocomplete="street-address" placeholder="Ej. Miraflores, Av. Larco 123 Dpto 402" required>
           </div>
 
           <div class="form-field">
-            <label for="custNotes">Instrucciones o Referencias (opcional):</label>
+            <label for="custNotes">Instrucciones o referencias (opcional)</label>
             <textarea id="custNotes" rows="2" placeholder="Ej. Tocar timbre 4B o dejar en recepción"></textarea>
           </div>
 
           <div class="form-field">
-            <label>Elige tu Modalidad de Pago:</label>
+            <span class="field-group-label">Modalidad de pago</span>
             <div class="payment-selector">
               <label class="pay-option-pill active" data-method="Contraentrega">
                 <input type="radio" name="payMethodRadio" value="Contraentrega" checked>
-                <span>🤝 Contraentrega (Efectivo/Yape/Plin)</span>
+                <span>Contra entrega (Efectivo, Yape o Plin)</span>
               </label>
               <label class="pay-option-pill" data-method="WhatsApp">
                 <input type="radio" name="payMethodRadio" value="WhatsApp">
-                <span>📱 WhatsApp Directo</span>
+                <span>WhatsApp directo</span>
               </label>
               <label class="pay-option-pill" data-method="Yape">
                 <input type="radio" name="payMethodRadio" value="Yape">
-                <span>💜 Yape Previo</span>
+                <span>Yape previo</span>
               </label>
               <label class="pay-option-pill" data-method="Plin">
                 <input type="radio" name="payMethodRadio" value="Plin">
-                <span>💙 Plin Previo</span>
+                <span>Plin previo</span>
               </label>
             </div>
           </div>
 
           <!-- AVISO DE PAGO CONTRAENTREGA -->
-          <div class="cod-box-preview" id="codSection" style="background: rgba(16, 185, 129, 0.12); border: 1px solid rgba(16, 185, 129, 0.35); border-radius: 8px; padding: 0.85rem; margin-bottom: 1rem;">
-            <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 4px;">
-              <span style="font-size: 1.15rem;">🤝</span>
-              <strong style="color: #4ade80; font-size: 0.88rem;">Pago 100% Contra Entrega al Recibir</strong>
-            </div>
-            <p style="font-size: 0.8rem; color: #cbd5e1; margin: 0; line-height: 1.4;">
-              Pagas al repartidor en tu puerta en <strong>Efectivo</strong>, <strong>Yape</strong> o <strong>Plin</strong>. Despacho coordinado en 24 a 48 hrs.
+          <div class="cod-box-preview" id="codSection">
+            <strong class="cod-box-title">Pago contra entrega al recibir</strong>
+            <p class="cod-box-desc">
+              Pagas al repartidor en tu puerta en <strong>Efectivo</strong>, <strong>Yape</strong> o <strong>Plin</strong>. Despacho coordinado en 24 a 48 h.
             </p>
           </div>
 
           <!-- CAJA DE CÓDIGO QR YAPE / PLIN -->
           <div class="qr-box-preview" id="qrSection" style="display: none;">
-            <div style="font-size: 0.82rem; color: var(--accent); font-weight: 700; margin-bottom: 0.35rem;">
-              Total a Transferir: <span id="qrAmountToPay" style="font-size: 1.15rem; color: #ffffff;">S/ 0.00</span>
+            <div class="qr-amount-row">
+              Total a transferir: <span id="qrAmountToPay" class="qr-amount-val">S/ 0.00</span>
             </div>
-            <img id="qrPreviewImg" class="qr-img" src="" alt="Código QR de Pago" style="display: none;">
+            <img id="qrPreviewImg" class="qr-img" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="Código QR de pago" width="180" height="180" style="display: none;">
             <p class="qr-instructions" id="qrInstructionsText"></p>
 
-            <div style="margin-top: 0.75rem; text-align: left;">
-              <label for="fileProofUpload" style="font-size: 0.75rem; color: var(--text-muted); display: block; margin-bottom: 4px;">Adjuntar Captura de Pago (opcional):</label>
-              <input type="file" id="fileProofUpload" accept="image/*,.pdf" style="font-size: 0.75rem; color: var(--text-muted);">
-              <div id="proofUploadStatus" style="font-size: 0.75rem; margin-top: 4px;"></div>
+            <div class="qr-proof-box">
+              <label for="fileProofUpload" class="qr-proof-label">Adjuntar captura de pago (opcional)</label>
+              <input type="file" id="fileProofUpload" accept="image/*,.pdf" class="qr-proof-input">
+              <div id="proofUploadStatus" class="proof-status"></div>
             </div>
           </div>
 
           <div class="drawer-footer">
             <div class="cart-totals-row">
-              <span class="cart-total-lbl">Total del Pedido:</span>
+              <span class="cart-total-lbl">Total del pedido</span>
               <span class="cart-total-amount" id="cartTotalAmount">S/ 0.00</span>
             </div>
 
             <button type="submit" class="btn-submit-order" id="btnSubmitOrder">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946.003-6.556 5.338-11.891 11.893-11.891 3.181.001 6.167 1.24 8.413 3.488 2.245 2.248 3.481 5.236 3.48 8.414-.003 6.557-5.338 11.892-11.893 11.892-1.99-.001-3.951-.5-5.688-1.448l-6.305 1.654zm6.597-3.807c1.676.995 3.276 1.591 5.392 1.592 5.448 0 9.886-4.434 9.889-9.885.002-5.462-4.415-9.89-9.881-9.892-5.452 0-9.887 4.434-9.889 9.884-.001 2.225.651 3.891 1.746 5.634l-.999 3.648 3.742-.981zm11.387-5.464c-.074-.124-.272-.198-.57-.347-.297-.149-1.758-.868-2.031-.967-.272-.099-.47-.149-.669.149-.198.297-.768.967-.941 1.165-.173.198-.347.223-.644.074-.297-.149-1.255-.462-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.297-.347.446-.521.151-.172.2-.296.3-.495.099-.198.05-.372-.025-.521-.075-.148-.669-1.611-.916-2.206-.242-.579-.487-.501-.669-.51l-.57-.01c-.198 0-.52.074-.792.372s-1.04 1.016-1.04 2.479 1.065 2.876 1.213 3.074c.149.198 2.095 3.2 5.076 4.487.709.306 1.263.489 1.694.626.712.226 1.36.194 1.872.118.571-.085 1.758-.719 2.006-1.413.248-.695.248-1.29.173-1.414z"/></svg>
-              <span>Confirmar Pedido y Abrir WhatsApp</span>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946.003-6.556 5.338-11.891 11.893-11.891 3.181.001 6.167 1.24 8.413 3.488 2.245 2.248 3.481 5.236 3.48 8.414-.003 6.557-5.338 11.892-11.893 11.892-1.99-.001-3.951-.5-5.688-1.448l-6.305 1.654zm6.597-3.807c1.676.995 3.276 1.591 5.392 1.592 5.448 0 9.886-4.434 9.889-9.885.002-5.462-4.415-9.89-9.881-9.892-5.452 0-9.887 4.434-9.889 9.884-.001 2.225.651 3.891 1.746 5.634l-.999 3.648 3.742-.981zm11.387-5.464c-.074-.124-.272-.198-.57-.347-.297-.149-1.758-.868-2.031-.967-.272-.099-.47-.149-.669.149-.198.297-.768.967-.941 1.165-.173.198-.347.223-.644.074-.297-.149-1.255-.462-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.297-.347.446-.521.151-.172.2-.296.3-.495.099-.198.05-.372-.025-.521-.075-.148-.669-1.611-.916-2.206-.242-.579-.487-.501-.669-.51l-.57-.01c-.198 0-.52.074-.792.372s-1.04 1.016-1.04 2.479 1.065 2.876 1.213 3.074c.149.198 2.095 3.2 5.076 4.487.709.306 1.263.489 1.694.626.712.226 1.36.194 1.872.118.571-.085 1.758-.719 2.006-1.413.248-.695.248-1.29.173-1.414z"/></svg>
+              <span>Confirmar pedido y abrir WhatsApp</span>
             </button>
           </div>
         </form>
@@ -324,37 +345,41 @@
   <!-- MODAL DE CONFIRMACIÓN DE PEDIDO -->
   <div class="order-modal-overlay" id="orderSuccessModal" style="display: none;">
     <div class="order-modal-card">
-      <div class="order-success-icon">✓</div>
-      <h3 style="color: #ffffff; font-size: 1.4rem; font-weight: 800; margin-bottom: 0.25rem;">¡Pedido Registrado con Éxito!</h3>
-      <p style="color: var(--text-muted); font-size: 0.9rem;">Tu orden ha sido registrada en nuestro almacén bajo el código:</p>
-      
+      <svg class="order-success-svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+      <h2 class="order-modal-title">¡Pedido Registrado con Éxito!</h2>
+      <p class="order-modal-sub">Tu orden ha sido registrada en almacén bajo el código:</p>
+
       <div class="order-code-badge" id="orderSuccessCode">KIPU-000000</div>
-      
-      <p style="color: var(--text-muted); font-size: 0.85rem; margin-bottom: 1.25rem;">
-        Total a pagar: <strong id="orderSuccessTotal" style="color: #ffffff;">S/ 0.00</strong>.<br>
-        Un asesor revisará y preparará tu despacho de inmediato.
+
+      <p class="order-modal-total-note">
+        Total a pagar: <strong id="orderSuccessTotal">S/ 0.00</strong>.<br>
+        Un asesor preparará tu despacho de inmediato.
       </p>
 
-      <div style="display: flex; flex-direction: column; gap: 0.5rem;">
+      <div class="order-modal-actions">
         <button type="button" class="btn-submit-order" id="btnSendOrderWaNow">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946.003-6.556 5.338-11.891 11.893-11.891 3.181.001 6.167 1.24 8.413 3.488 2.245 2.248 3.481 5.236 3.48 8.414-.003 6.557-5.338 11.892-11.893 11.892-1.99-.001-3.951-.5-5.688-1.448l-6.305 1.654zm6.597-3.807c1.676.995 3.276 1.591 5.392 1.592 5.448 0 9.886-4.434 9.889-9.885.002-5.462-4.415-9.89-9.881-9.892-5.452 0-9.887 4.434-9.889 9.884-.001 2.225.651 3.891 1.746 5.634l-.999 3.648 3.742-.981zm11.387-5.464c-.074-.124-.272-.198-.57-.347-.297-.149-1.758-.868-2.031-.967-.272-.099-.47-.149-.669.149-.198.297-.768.967-.941 1.165-.173.198-.347.223-.644.074-.297-.149-1.255-.462-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.297-.347.446-.521.151-.172.2-.296.3-.495.099-.198.05-.372-.025-.521-.075-.148-.669-1.611-.916-2.206-.242-.579-.487-.501-.669-.51l-.57-.01c-.198 0-.52.074-.792.372s-1.04 1.016-1.04 2.479 1.065 2.876 1.213 3.074c.149.198 2.095 3.2 5.076 4.487.709.306 1.263.489 1.694.626.712.226 1.36.194 1.872.118.571-.085 1.758-.719 2.006-1.413.248-.695.248-1.29.173-1.414z"/></svg>
-          <span>Abrir Resumen en WhatsApp</span>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946.003-6.556 5.338-11.891 11.893-11.891 3.181.001 6.167 1.24 8.413 3.488 2.245 2.248 3.481 5.236 3.48 8.414-.003 6.557-5.338 11.892-11.893 11.892-1.99-.001-3.951-.5-5.688-1.448l-6.305 1.654zm6.597-3.807c1.676.995 3.276 1.591 5.392 1.592 5.448 0 9.886-4.434 9.889-9.885.002-5.462-4.415-9.89-9.881-9.892-5.452 0-9.887 4.434-9.889 9.884-.001 2.225.651 3.891 1.746 5.634l-.999 3.648 3.742-.981zm11.387-5.464c-.074-.124-.272-.198-.57-.347-.297-.149-1.758-.868-2.031-.967-.272-.099-.47-.149-.669.149-.198.297-.768.967-.941 1.165-.173.198-.347.223-.644.074-.297-.149-1.255-.462-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.297-.347.446-.521.151-.172.2-.296.3-.495.099-.198.05-.372-.025-.521-.075-.148-.669-1.611-.916-2.206-.242-.579-.487-.501-.669-.51l-.57-.01c-.198 0-.52.074-.792.372s-1.04 1.016-1.04 2.479 1.065 2.876 1.213 3.074c.149.198 2.095 3.2 5.076 4.487.709.306 1.263.489 1.694.626.712.226 1.36.194 1.872.118.571-.085 1.758-.719 2.006-1.413.248-.695.248-1.29.173-1.414z"/></svg>
+          <span>Abrir resumen en WhatsApp</span>
         </button>
-        <button type="button" class="chip-btn" id="btnCloseOrderModal" style="margin-top: 4px;">Cerrar y Seguir Comprando</button>
+        <button type="button" class="chip-btn" id="btnCloseOrderModal">Cerrar y seguir comprando</button>
       </div>
     </div>
   </div>
 
-  <!-- MODAL DETALLE DE VEHÍCULO / ANUNCIO (Estilo Facebook Marketplace) -->
+  <!-- MODAL DETALLE DE VEHÍCULO / ANUNCIO -->
   <div class="mkt-modal-overlay" id="vehicleDetailModal" style="display: none;">
     <div class="mkt-modal-card mkt-detail-card">
-      <button type="button" class="mkt-modal-close" id="btnCloseVehicleDetail" title="Cerrar">&times;</button>
+      <button type="button" class="mkt-modal-close" id="btnCloseVehicleDetail" aria-label="Cerrar ficha del vehículo" title="Cerrar">&times;</button>
       <div class="mkt-detail-grid">
         <div class="mkt-gallery-col">
           <div class="mkt-main-photo-wrap">
-            <img id="vdMainPhoto" src="" alt="Foto del vehículo">
-            <button type="button" class="mkt-gallery-nav prev" id="vdPrevPhoto" title="Anterior">‹</button>
-            <button type="button" class="mkt-gallery-nav next" id="vdNextPhoto" title="Siguiente">›</button>
+            <img id="vdMainPhoto" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="Foto del vehículo" width="640" height="480">
+            <button type="button" class="mkt-gallery-nav prev" id="vdPrevPhoto" aria-label="Foto anterior" title="Anterior">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
+            </button>
+            <button type="button" class="mkt-gallery-nav next" id="vdNextPhoto" aria-label="Foto siguiente" title="Siguiente">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+            </button>
             <span class="mkt-photo-counter" id="vdPhotoCounter">1 / 1</span>
           </div>
           <div class="mkt-thumbs-row" id="vdThumbsRow"></div>
@@ -366,18 +391,18 @@
           <div class="vd-meta-loc" id="vdMetaLoc"></div>
 
           <div class="vd-action-buttons">
-            <a href="#" target="_blank" rel="noopener noreferrer" class="btn-vd-wa" id="vdBtnWa">📲 Contactar por WhatsApp</a>
-            <a href="#" target="_blank" rel="noopener noreferrer" class="btn-vd-fb" id="vdBtnFb">💬 Mensaje en Facebook KIPUSTOCK</a>
+            <a href="#" target="_blank" rel="noopener noreferrer" class="btn-vd-wa" id="vdBtnWa">Contactar por WhatsApp</a>
+            <a href="#" target="_blank" rel="noopener noreferrer" class="btn-vd-fb" id="vdBtnFb">Mensaje en Facebook</a>
           </div>
           <div class="vd-secondary-actions">
-            <button type="button" class="btn-vd-sec" id="vdBtnSave">♡ Guardar</button>
-            <button type="button" class="btn-vd-sec" id="vdBtnShare">🔗 Copiar enlace para Facebook</button>
+            <button type="button" class="btn-vd-sec" id="vdBtnSave">Guardar</button>
+            <button type="button" class="btn-vd-sec" id="vdBtnShare">Copiar enlace</button>
           </div>
 
-          <h4 class="vd-section-title">Ficha Técnica del Vehículo</h4>
+          <h3 class="vd-section-title">Ficha Técnica del Vehículo</h3>
           <div class="vd-specs-grid" id="vdSpecsGrid"></div>
 
-          <h4 class="vd-section-title">Descripción del Vendedor</h4>
+          <h3 class="vd-section-title">Descripción del Vendedor</h3>
           <p class="vd-description" id="vdDescription"></p>
           <div class="vd-seller-box" id="vdSellerBox"></div>
         </div>
@@ -385,121 +410,121 @@
     </div>
   </div>
 
-  <!-- MODAL PUBLICAR / VENDER MI AUTO (Con moderación previa en KipuStock) -->
+  <!-- MODAL PUBLICAR / VENDER MI AUTO -->
   <div class="mkt-modal-overlay" id="sellVehicleModal" style="display: none;">
     <div class="mkt-modal-card mkt-sell-card">
       <div class="mkt-sell-header">
         <div>
-          <h3>🚗 Publica tu Auto en KipuStock</h3>
-          <p>Tu anuncio pasará por revisión rápida del equipo KipuStock y se publicará aquí y en nuestra página de Facebook <strong>KIPUSTOCK</strong>.</p>
+          <h2 class="mkt-sell-title">Publica tu Auto en KipuStock</h2>
+          <p class="mkt-sell-sub">Tu anuncio pasará por revisión del equipo KipuStock y se publicará en la tienda y en nuestra página oficial de Facebook.</p>
         </div>
-        <button type="button" class="mkt-modal-close" id="btnCloseSellVehicle" title="Cerrar">&times;</button>
+        <button type="button" class="mkt-modal-close" id="btnCloseSellVehicle" aria-label="Cerrar formulario" title="Cerrar">&times;</button>
       </div>
 
       <form id="formSellVehicle" class="mkt-sell-form">
-        <div class="sell-section-label">1. Fotos del Vehículo (hasta 15 fotos)</div>
+        <h3 class="sell-section-label">1. Fotos del vehículo (hasta 15 fotos)</h3>
         <div class="sell-upload-box" id="sellUploadDropzone">
           <input type="file" id="sellVehiclePhotosInput" accept="image/*" multiple style="display:none;">
           <div class="sell-dropzone-trigger" id="sellDropzoneTrigger">
-            <div style="font-size: 1.8rem; margin-bottom: 4px;">📸</div>
-            <button type="button" class="btn-pick-photos" id="btnPickSellPhotos">+ Seleccionar Fotos (hasta 15)</button>
-            <div class="sell-upload-hint" id="sellUploadHint">Haz clic o arrastra aquí hasta 15 fotos de tu auto (exterior, interior, tablero, motor). Puedes agregar en varios grupos.</div>
+            <svg class="sell-dropzone-svg" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/></svg>
+            <button type="button" class="btn-pick-photos" id="btnPickSellPhotos">Seleccionar fotos (hasta 15)</button>
+            <div class="sell-upload-hint" id="sellUploadHint">Haz clic o arrastra hasta 15 fotos del exterior, interior, tablero y motor.</div>
           </div>
-          <div id="sellUploadError" style="display:none;color:#f87171;font-size:0.8rem;margin-top:6px;"></div>
+          <div id="sellUploadError" class="sell-upload-error" style="display:none;"></div>
           <div class="sell-photos-preview" id="sellPhotosPreview"></div>
         </div>
 
-        <div class="sell-section-label">2. Datos Principales del Vehículo</div>
+        <h3 class="sell-section-label">2. Datos principales del vehículo</h3>
         <div class="sell-form-grid">
           <div class="vf-field">
-            <label>Marca *</label>
+            <label for="svMarca">Marca *</label>
             <select id="svMarca" required></select>
           </div>
           <div class="vf-field">
-            <label>Modelo *</label>
+            <label for="svModelo">Modelo *</label>
             <input type="text" id="svModelo" placeholder="Ej. Corolla, RAV4, Tucson" required>
           </div>
           <div class="vf-field">
-            <label>Año *</label>
+            <label for="svAnio">Año *</label>
             <input type="number" id="svAnio" placeholder="Ej. 2021" min="1960" max="2030" required>
           </div>
           <div class="vf-field">
-            <label>Versión (opcional)</label>
+            <label for="svVersion">Versión (opcional)</label>
             <input type="text" id="svVersion" placeholder="Ej. 1.8 GLI Full, 4x4 Turbo">
           </div>
           <div class="vf-field">
-            <label>Tipo / Carrocería *</label>
+            <label for="svSubcategoria">Tipo / Carrocería *</label>
             <select id="svSubcategoria" required></select>
           </div>
           <div class="vf-field">
-            <label>Estado *</label>
+            <label for="svEstado">Estado *</label>
             <select id="svEstado" required></select>
           </div>
         </div>
 
-        <div class="sell-section-label">3. Precio y Ficha Técnica</div>
+        <h3 class="sell-section-label">3. Precio y ficha técnica</h3>
         <div class="sell-form-grid">
           <div class="vf-field">
-            <label>Moneda *</label>
+            <label for="svMoneda">Moneda *</label>
             <select id="svMoneda">
               <option value="USD" selected>Dólares (US$)</option>
               <option value="PEN">Soles (S/)</option>
             </select>
           </div>
           <div class="vf-field">
-            <label>Precio de Venta *</label>
+            <label for="svPrecio">Precio de venta *</label>
             <input type="number" id="svPrecio" placeholder="Ej. 14500" min="1" step="0.01" required>
           </div>
           <div class="vf-field">
-            <label>Kilometraje (km) *</label>
+            <label for="svKm">Kilometraje (km) *</label>
             <input type="number" id="svKm" placeholder="Ej. 45000" min="0" required>
           </div>
           <div class="vf-field">
-            <label>Transmisión *</label>
+            <label for="svTransmision">Transmisión *</label>
             <select id="svTransmision" required></select>
           </div>
           <div class="vf-field">
-            <label>Combustible *</label>
+            <label for="svCombustible">Combustible *</label>
             <select id="svCombustible" required></select>
           </div>
           <div class="vf-field">
-            <label>Color</label>
+            <label for="svColor">Color</label>
             <input type="text" id="svColor" placeholder="Ej. Blanco Perla, Plata">
           </div>
           <div class="vf-field">
-            <label>Motor</label>
+            <label for="svMotor">Motor</label>
             <input type="text" id="svMotor" placeholder="Ej. 1.6L 4 cil.">
           </div>
           <div class="vf-field">
-            <label>Ciudad / Distrito *</label>
-            <input type="text" id="svUbicacion" placeholder="Ej. Lima - Surco" required>
+            <label for="svUbicacion">Ciudad / Distrito *</label>
+            <input type="text" id="svUbicacion" placeholder="Ej. Lima, Surco" required>
           </div>
         </div>
 
         <div class="sell-checks-row">
-          <label><input type="checkbox" id="svSoat" checked> ✅ SOAT vigente</label>
-          <label><input type="checkbox" id="svRevTec" checked> ✅ Revisión técnica al día</label>
-          <label><input type="checkbox" id="svUnicoDueno"> ⭐ Único dueño</label>
-          <label><input type="checkbox" id="svNegociable" checked> 🤝 Precio negociable</label>
+          <label><input type="checkbox" id="svSoat" checked> SOAT vigente</label>
+          <label><input type="checkbox" id="svRevTec" checked> Revisión técnica al día</label>
+          <label><input type="checkbox" id="svUnicoDueno"> Único dueño</label>
+          <label><input type="checkbox" id="svNegociable" checked> Precio negociable</label>
         </div>
 
-        <div class="vf-field" style="margin-top: 0.75rem;">
-          <label>Descripción detallada</label>
-          <textarea id="svDescripcion" rows="3" placeholder="Cuenta el estado del auto, mantenimientos, equipamiento, si aceptas permuta, etc."></textarea>
+        <div class="vf-field sell-desc-field">
+          <label for="svDescripcion">Descripción detallada</label>
+          <textarea id="svDescripcion" rows="3" placeholder="Cuenta el estado del auto, mantenimientos, equipamiento o si aceptas permuta."></textarea>
         </div>
 
-        <div class="sell-section-label">4. Datos de Contacto del Vendedor</div>
+        <h3 class="sell-section-label">4. Datos de contacto del vendedor</h3>
         <div class="sell-form-grid">
           <div class="vf-field">
-            <label>Tu Nombre *</label>
-            <input type="text" id="svVendedorNombre" placeholder="Ej. Carlos Mendoza" required>
+            <label for="svVendedorNombre">Tu nombre *</label>
+            <input type="text" id="svVendedorNombre" autocomplete="name" placeholder="Ej. Carlos Mendoza" required>
           </div>
           <div class="vf-field">
-            <label>WhatsApp / Celular *</label>
-            <input type="tel" id="svVendedorTel" placeholder="Ej. 999888777" required>
+            <label for="svVendedorTel">WhatsApp / Celular *</label>
+            <input type="tel" id="svVendedorTel" autocomplete="tel" inputmode="tel" placeholder="Ej. 999888777" required>
           </div>
           <div class="vf-field">
-            <label>Tipo de Vendedor</label>
+            <label for="svVendedorTipo">Tipo de vendedor</label>
             <select id="svVendedorTipo">
               <option value="Particular">Particular</option>
               <option value="Concesionario">Concesionario / Automotora</option>
@@ -509,7 +534,7 @@
 
         <div class="sell-submit-row">
           <button type="button" class="btn-vf-reset" id="btnCancelSellVehicle">Cancelar</button>
-          <button type="submit" class="btn-sell-submit" id="btnSubmitSellVehicle">🚀 Enviar Auto a Revisión</button>
+          <button type="submit" class="btn-sell-submit" id="btnSubmitSellVehicle">Enviar auto a revisión</button>
         </div>
       </form>
     </div>
@@ -517,20 +542,20 @@
 
   <!-- TOAST FLOTANTE DE NOTIFICACIÓN DE PRODUCTO AGREGADO -->
   <div class="store-toast-container" id="storeToastContainer">
-    <div class="store-toast" id="storeToast">
-      <div class="store-toast-icon">✓</div>
+    <div class="store-toast" id="storeToast" role="status">
+      <svg class="store-toast-svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
       <div class="store-toast-content">
-        <div class="store-toast-title" id="storeToastTitle">¡Producto agregado al carrito!</div>
+        <div class="store-toast-title" id="storeToastTitle">Producto agregado al carrito</div>
         <div class="store-toast-desc" id="storeToastDesc">Listo para comprar o seguir sumando productos.</div>
       </div>
       <div class="store-toast-actions">
-        <button type="button" class="btn-toast-continue" id="btnToastContinue">Seguir Comprando</button>
-        <button type="button" class="btn-toast-view" id="btnToastViewCart">Ver Carrito →</button>
+        <button type="button" class="btn-toast-continue" id="btnToastContinue">Seguir comprando</button>
+        <button type="button" class="btn-toast-view" id="btnToastViewCart">Ver carrito</button>
       </div>
     </div>
   </div>
 
-  <script src="/static/tienda.js?v=1.5"></script>
-  <script src="/static/marketplace.js?v=1.3"></script>
+  <script src="/static/tienda.js?v=2.0"></script>
+  <script src="/static/marketplace.js?v=2.0"></script>
 </body>
 </html>

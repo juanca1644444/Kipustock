@@ -188,45 +188,45 @@
               : "#f59e0b";
 
           return `
-          <div style="display:flex;gap:0.9rem;padding:0.85rem;border:1px solid rgba(148,163,184,0.2);border-radius:12px;background:rgba(15,23,42,0.55);flex-wrap:wrap;">
+          <div style="display:flex;gap:0.9rem;padding:0.85rem;border:1px solid var(--color-rule);border-radius:12px;background:var(--color-paper);flex-wrap:wrap;">
             ${
               img
                 ? `<img src="${esc(img)}" alt="${esc(it.nombre)}" style="width:110px;height:84px;object-fit:cover;border-radius:8px;">`
-                : `<div style="width:110px;height:84px;border-radius:8px;background:#1e293b;display:flex;align-items:center;justify-content:center;font-size:1.8rem;">🚗</div>`
+                : `<div style="width:110px;height:84px;border-radius:8px;background:var(--color-surface);border:1px solid var(--color-rule);display:flex;align-items:center;justify-content:center;font-size:0.75rem;color:var(--color-muted);">Sin foto</div>`
             }
             <div style="flex:1;min-width:220px;">
               <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
-                <strong style="font-size:0.98rem;">${esc(it.nombre)}</strong>
-                <span style="font-size:0.74rem;font-weight:700;padding:2px 9px;border-radius:999px;background:${statusColor}22;color:${statusColor};border:1px solid ${statusColor}55;">
+                <strong style="font-size:0.98rem;color:var(--color-ink);">${esc(it.nombre)}</strong>
+                <span style="font-size:0.74rem;font-weight:600;padding:2px 9px;border-radius:999px;background:var(--color-surface);color:var(--color-ink);border:1px solid var(--color-rule-strong);">
                   ${esc(it.estado_moderacion)}
                 </span>
               </div>
-              <div style="font-size:0.92rem;font-weight:800;color:#34d399;margin:3px 0;">${precio} · <span style="color:#94a3b8;font-weight:500;font-size:0.8rem;">📍 ${esc(it.ubicacion || "Perú")}</span></div>
-              <div style="font-size:0.78rem;color:#cbd5e1;margin-bottom:6px;">
-                ${attrs.kilometraje != null ? `${Number(attrs.kilometraje).toLocaleString("es-PE")} km · ` : ""}${esc(attrs.transmision || "")} · ${esc(attrs.combustible || "")} · Vendedor: ${esc(it.vendedor_nombre || "KipuStock")} (${esc(it.vendedor_telefono || "-")})
+              <div style="font-size:0.92rem;font-weight:700;color:var(--color-accent-deep);font-family:var(--font-outlier);font-variant-numeric:tabular-nums;margin:3px 0;">${precio} <span style="color:var(--color-muted);font-family:var(--font-body);font-weight:400;font-size:0.8rem;">(${esc(it.ubicacion || "Perú")})</span></div>
+              <div style="font-size:0.78rem;color:var(--color-ink-2);margin-bottom:6px;">
+                ${attrs.kilometraje != null ? `${Number(attrs.kilometraje).toLocaleString("es-PE")} km, ` : ""}${esc(attrs.transmision || "")}, ${esc(attrs.combustible || "")}, vendedor: ${esc(it.vendedor_nombre || "KipuStock")} (${esc(it.vendedor_telefono || "-")})
               </div>
               <div style="display:flex;gap:6px;flex-wrap:wrap;">
-                <button type="button" class="btn btn-secondary btn-sm" data-edit-id="${it.id}" style="background:#0284c7;color:#fff;border:none;">✏️ Editar</button>
+                <button type="button" class="btn btn-secondary btn-sm" data-edit-id="${it.id}">Editar</button>
                 ${
                   it.estado_moderacion !== "Aprobado"
-                    ? `<button type="button" class="btn btn-success btn-sm" data-approve-id="${it.id}">✅ Aprobar</button>`
+                    ? `<button type="button" class="btn btn-success btn-sm" data-approve-id="${it.id}">Aprobar</button>`
                     : ""
                 }
                 ${
                   it.estado_moderacion !== "Rechazado"
-                    ? `<button type="button" class="btn btn-danger btn-sm" data-reject-id="${it.id}">❌ Rechazar</button>`
+                    ? `<button type="button" class="btn btn-danger btn-sm" data-reject-id="${it.id}">Rechazar</button>`
                     : ""
                 }
-                <button type="button" class="btn btn-primary btn-sm" data-fb-publish-id="${it.id}" style="background:#1877f2;border:none;">🚀 Publicar en FB ahora</button>
-                <button type="button" class="btn btn-secondary btn-sm" data-fb-mkt-id="${it.id}" style="background:${attrs.publicado_en_marketplace ? "#059669" : "#334155"};color:#fff;border:none;">${attrs.publicado_en_marketplace ? "🛒 En Marketplace ✓" : "🛒 Marketplace"}</button>
+                <button type="button" class="btn btn-primary btn-sm" data-fb-publish-id="${it.id}">Publicar en FB</button>
+                <button type="button" class="btn btn-secondary btn-sm" data-fb-mkt-id="${it.id}">${attrs.publicado_en_marketplace ? "En Marketplace" : "Marketplace"}</button>
                 ${
                   attrs.facebook_post_url
-                    ? `<a href="${esc(attrs.facebook_post_url)}" target="_blank" class="btn btn-success btn-sm" style="text-decoration:none;">✅ Ver en FB ↗</a>`
+                    ? `<a href="${esc(attrs.facebook_post_url)}" target="_blank" rel="noopener noreferrer" class="btn btn-success btn-sm">Ver en FB</a>`
                     : ""
                 }
-                <button type="button" class="btn btn-secondary btn-sm" data-fb-post-id="${it.id}">📋 Copiar texto</button>
-                <button type="button" class="btn btn-secondary btn-sm" data-share-url="${esc(it.share_url || "")}">🔗 Link OG</button>
-                <button type="button" class="btn btn-danger btn-sm" data-delete-id="${it.id}" title="Eliminar anuncio">🗑️</button>
+                <button type="button" class="btn btn-secondary btn-sm" data-fb-post-id="${it.id}">Copiar texto</button>
+                <button type="button" class="btn btn-secondary btn-sm" data-share-url="${esc(it.share_url || "")}">Link OG</button>
+                <button type="button" class="btn btn-danger btn-sm" data-delete-id="${it.id}" title="Eliminar anuncio">Eliminar</button>
               </div>
             </div>
           </div>`;
@@ -561,12 +561,12 @@
         grid.innerHTML = fieldPairs
           .map(
             ([k, v]) => `
-          <div style="background:rgba(15,23,42,0.7);border:1px solid rgba(148,163,184,0.2);border-radius:8px;padding:0.45rem 0.6rem;display:flex;justify-content:space-between;align-items:center;gap:6px;">
+          <div style="background:var(--color-paper);border:1px solid var(--color-rule);border-radius:8px;padding:0.45rem 0.6rem;display:flex;justify-content:space-between;align-items:center;gap:6px;">
             <div style="min-width:0;">
-              <div style="font-size:0.68rem;color:#94a3b8;">${esc(k)}</div>
-              <div style="font-size:0.82rem;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(v)}</div>
+              <div style="font-size:0.68rem;color:var(--color-muted);">${esc(k)}</div>
+              <div style="font-size:0.82rem;font-weight:600;color:var(--color-ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(v)}</div>
             </div>
-            <button type="button" class="btn btn-secondary btn-sm" data-copy-val="${esc(v)}" title="Copiar" style="padding:2px 6px;font-size:0.7rem;">📋</button>
+            <button type="button" class="btn btn-secondary btn-xs" data-copy-val="${esc(v)}" title="Copiar">Copiar</button>
           </div>`
           )
           .join("");
@@ -717,44 +717,44 @@
         let currentFotoUrl = d.foto_url || "";
         const renderThumbHtml = (u) =>
           u
-            ? `<img id="impUrlThumbImg" src="${esc(u)}" referrerpolicy="no-referrer" alt="${esc(d.nombre)}" style="width:92px;height:92px;object-fit:cover;border-radius:10px;border:1px solid rgba(148,163,184,0.35);">`
-            : `<div id="impUrlThumbImg" style="width:92px;height:92px;border-radius:10px;background:#0f172a;display:flex;align-items:center;justify-content:center;font-size:2rem;">📦</div>`;
+            ? `<img id="impUrlThumbImg" src="${esc(u)}" referrerpolicy="no-referrer" alt="${esc(d.nombre)}" style="width:92px;height:92px;object-fit:cover;border-radius:10px;border:1px solid var(--color-rule);">`
+            : `<div id="impUrlThumbImg" style="width:92px;height:92px;border-radius:10px;background:var(--color-paper);border:1px solid var(--color-rule);display:flex;align-items:center;justify-content:center;font-size:0.75rem;color:var(--color-muted);">Sin foto</div>`;
 
         previewBox.innerHTML = `
-          ${d.warning ? `<div style="font-size:0.78rem;color:#fbbf24;margin-bottom:8px;">💡 ${esc(d.warning)}</div>` : ""}
+          ${d.warning ? `<div style="font-size:0.78rem;color:var(--color-warning-ink);margin-bottom:8px;">${esc(d.warning)}</div>` : ""}
           <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:flex-start;">
             <div style="display:flex;flex-direction:column;align-items:center;gap:5px;">
               <div id="impUrlThumbWrap">${renderThumbHtml(currentFotoUrl)}</div>
               <input type="file" id="impUrlCustomPhotoInput" accept="image/*" style="display:none;">
-              <button type="button" class="btn btn-secondary btn-xs" id="btnImpChangePhoto" style="font-size:0.68rem;padding:2px 7px;">📷 Cambiar foto</button>
+              <button type="button" class="btn btn-secondary btn-xs" id="btnImpChangePhoto">Cambiar foto</button>
             </div>
             <div style="flex:1;min-width:220px;display:grid;grid-template-columns:1fr 1fr;gap:8px;">
               <div style="grid-column:1 / -1;">
-                <label style="font-size:0.72rem;color:#94a3b8;">Nombre del Producto</label>
+                <label style="font-size:0.72rem;color:var(--color-ink-2);">Nombre del producto</label>
                 <input type="text" id="impUrlNombre" class="form-control form-control-sm" value="${esc(d.nombre)}">
               </div>
               <div>
-                <label style="font-size:0.72rem;color:#94a3b8;">Costo Compra (${esc(d.moneda)})</label>
+                <label style="font-size:0.72rem;color:var(--color-ink-2);">Costo compra (${esc(d.moneda)})</label>
                 <input type="number" id="impUrlCosto" class="form-control form-control-sm" step="0.01" min="0" value="${Number(d.precio_compra || 0)}">
               </div>
               <div>
-                <label style="font-size:0.72rem;color:#94a3b8;">Precio Venta (${esc(d.moneda)})</label>
+                <label style="font-size:0.72rem;color:var(--color-ink-2);">Precio venta (${esc(d.moneda)})</label>
                 <input type="number" id="impUrlVenta" class="form-control form-control-sm" step="0.01" min="0" value="${Number(d.precio_venta_sugerido || 0)}">
               </div>
               <div>
-                <label style="font-size:0.72rem;color:#94a3b8;">Tienda / Proveedor</label>
+                <label style="font-size:0.72rem;color:var(--color-ink-2);">Tienda / Proveedor</label>
                 <input type="text" id="impUrlTienda" class="form-control form-control-sm" value="${esc(d.tienda)}">
               </div>
               <div>
-                <label style="font-size:0.72rem;color:#94a3b8;">Tiempo de entrega</label>
+                <label style="font-size:0.72rem;color:var(--color-ink-2);">Tiempo de entrega</label>
                 <input type="text" id="impUrlEntrega" class="form-control form-control-sm" value="${esc(d.tiempo_entrega_sugerido || "24 a 48 hrs")}">
               </div>
             </div>
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;justify-content:flex-end;">
             <button type="button" class="btn btn-secondary btn-sm" id="btnCloseImpUrl">Cerrar</button>
-            <button type="button" class="btn btn-primary btn-sm" id="btnImpToOnDemand">🏪 Publicar en Mostrador (Bajo Pedido)</button>
-            <button type="button" class="btn btn-success btn-sm" id="btnImpToOwnStock">📦 Pasar a Mercadería Propia (Mi Stock)</button>
+            <button type="button" class="btn btn-primary btn-sm" id="btnImpToOnDemand">Publicar bajo pedido</button>
+            <button type="button" class="btn btn-success btn-sm" id="btnImpToOwnStock">Pasar a mi stock</button>
           </div>
         `;
         previewBox.classList.remove("hidden");

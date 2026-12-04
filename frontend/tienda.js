@@ -5,7 +5,7 @@
 
 document.addEventListener("DOMContentLoaded", () => {
   const EXCHANGE_RATE = 3.75;
-  const NEUTRAL_PLACEHOLDER = "data:image/svg+xml;charset=UTF-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22400%22%20height%3D%22400%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%2394a3b8%22%20stroke-width%3D%221.5%22%3E%3Crect%20width%3D%2218%22%20height%3D%2218%22%20x%3D%223%22%20y%3D%223%22%20rx%3D%222%22%20ry%3D%222%22%2F%3E%3Ccircle%20cx%3D%229%22%20cy%3D%229%22%20r%3D%222%22%2F%3E%3Cpath%20d%3D%22m21%2015-3.086-3.086a2%202%200%200%200-2.828%200L6%2021%22%2F%3E%3C%2Fsvg%3E";
+  const NEUTRAL_PLACEHOLDER = "data:image/svg+xml;charset=UTF-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22400%22%20height%3D%22400%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%235f6f68%22%20stroke-width%3D%221.5%22%3E%3Crect%20width%3D%2218%22%20height%3D%2218%22%20x%3D%223%22%20y%3D%223%22%20rx%3D%222%22%20ry%3D%222%22%2F%3E%3Ccircle%20cx%3D%229%22%20cy%3D%229%22%20r%3D%222%22%2F%3E%3Cpath%20d%3D%22m21%2015-3.086-3.086a2%202%200%200%200-2.828%200L6%2021%22%2F%3E%3C%2Fsvg%3E";
 
   function getStoredCart() {
     try {
@@ -282,10 +282,10 @@ document.addEventListener("DOMContentLoaded", () => {
 
     if (filtered.length === 0) {
       DOM.productsGrid.innerHTML = `
-        <div style="grid-column: 1 / -1; padding: 3rem 1.5rem; text-align: center; color: var(--text-muted); background: var(--bg-card); border: 1px dashed var(--border-color); border-radius: 14px;">
-          <div style="font-size: 2.5rem; margin-bottom: 0.5rem;">📦</div>
-          <h4 style="color: #ffffff; margin-bottom: 0.25rem;">No encontramos productos disponibles</h4>
-          <p style="font-size: 0.88rem;">Intenta con otro término de búsqueda o selecciona la categoría "Todos".</p>
+        <div class="store-empty-card">
+          <svg class="store-empty-icon" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>
+          <h3 class="store-empty-title">No encontramos productos disponibles</h3>
+          <p class="store-empty-desc">Intenta con otro término de búsqueda o selecciona la categoría “Todos”.</p>
         </div>
       `;
       return;
@@ -305,21 +305,23 @@ document.addEventListener("DOMContentLoaded", () => {
       let badgeCls = "badge-nuevo";
       let estadoLabel = p.estado || "Nuevo";
       if (p.tiene_oferta) {
-        badgeCls = "badge-liquidacion";
-        estadoLabel = "🔥 OFERTA HOY";
+        badgeCls = "badge-oferta";
+        estadoLabel = "Oferta hoy";
       } else if (isOnDemand) {
         badgeCls = "badge-bajopedido";
-        estadoLabel = "⏳ Por Encargo";
+        estadoLabel = "Por encargo";
       } else if (estadoLower.includes("saldo")) {
         badgeCls = "badge-saldo";
+        estadoLabel = "Saldo";
       } else if (estadoLower.includes("liquid")) {
         badgeCls = "badge-liquidacion";
+        estadoLabel = "Liquidación";
       }
 
       const stockTag = isOnDemand
         ? ""
         : (p.stock <= 3
-            ? `<span class="stock-tag-card" style="color: #f59e0b; border-color: rgba(245, 158, 11, 0.4);">⚡ Quedan ${p.stock}</span>`
+            ? `<span class="stock-tag-card">Quedan ${p.stock}</span>`
             : "");
 
       const imgSrc = p.foto_url ? p.foto_url : NEUTRAL_PLACEHOLDER;
@@ -341,14 +343,14 @@ document.addEventListener("DOMContentLoaded", () => {
 
       const priceRowHtml = (p.tiene_oferta && p.precio_original)
         ? `
-          <div class="product-price-row" style="flex-wrap: wrap; gap: 6px; align-items: baseline;">
-            <span class="price-num" style="color: #10b981; font-weight: 800; font-size: 1.08rem;">${priceText}</span>
-            <span class="price-old" style="text-decoration: line-through; color: #94a3b8; font-size: 0.76rem;">${originalPriceText}</span>
+          <div class="product-price-row is-offer">
+            <span class="price-num price-num-offer">${priceText}</span>
+            <span class="price-old">${originalPriceText}</span>
           </div>
         `
         : `
           <div class="product-price-row">
-            <span class="price-num" style="font-size: 1.08rem;">${priceText}</span>
+            <span class="price-num">${priceText}</span>
           </div>
         `;
 
@@ -356,19 +358,19 @@ document.addEventListener("DOMContentLoaded", () => {
         <div class="product-img-box">
           <span class="badge-estado-card ${badgeCls}">${estadoLabel}</span>
           ${stockTag}
-          <img class="product-img" src="${imgSrc}" alt="${p.nombre}" loading="lazy" onerror="this.onerror=null; this.src='${NEUTRAL_PLACEHOLDER}'" />
+          <img class="product-img" src="${imgSrc}" alt="${p.nombre}" width="320" height="320" loading="lazy" onerror="this.onerror=null; this.src='${NEUTRAL_PLACEHOLDER}'" />
         </div>
         <div class="product-info-box">
-          ${priceRowHtml}
           <h3 class="product-title" title="${p.nombre}">${p.nombre}</h3>
+          ${priceRowHtml}
 
           <div class="product-actions-row">
-            <button class="btn-add-cart" data-id="${p.id}">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="8" cy="21" r="1"></circle><circle cx="19" cy="21" r="1"></circle><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"></path></svg>
+            <button type="button" class="btn-add-cart" data-id="${p.id}">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="8" cy="21" r="1"></circle><circle cx="19" cy="21" r="1"></circle><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"></path></svg>
               <span>${isOnDemand ? 'Pedir' : 'Agregar'}</span>
             </button>
-            <a href="${waUrl}" target="_blank" rel="noopener noreferrer" class="btn-quick-wa" title="Consultar por WhatsApp">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946.003-6.556 5.338-11.891 11.893-11.891 3.181.001 6.167 1.24 8.413 3.488 2.245 2.248 3.481 5.236 3.48 8.414-.003 6.557-5.338 11.892-11.893 11.892-1.99-.001-3.951-.5-5.688-1.448l-6.305 1.654zm6.597-3.807c1.676.995 3.276 1.591 5.392 1.592 5.448 0 9.886-4.434 9.889-9.885.002-5.462-4.415-9.89-9.881-9.892-5.452 0-9.887 4.434-9.889 9.884-.001 2.225.651 3.891 1.746 5.634l-.999 3.648 3.742-.981z"/></svg>
+            <a href="${waUrl}" target="_blank" rel="noopener noreferrer" class="btn-quick-wa" aria-label="Consultar por WhatsApp" title="Consultar por WhatsApp">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946.003-6.556 5.338-11.891 11.893-11.891 3.181.001 6.167 1.24 8.413 3.488 2.245 2.248 3.481 5.236 3.48 8.414-.003 6.557-5.338 11.892-11.893 11.892-1.99-.001-3.951-.5-5.688-1.448l-6.305 1.654zm6.597-3.807c1.676.995 3.276 1.591 5.392 1.592 5.448 0 9.886-4.434 9.889-9.885.002-5.462-4.415-9.89-9.881-9.892-5.452 0-9.887 4.434-9.889 9.884-.001 2.225.651 3.891 1.746 5.634l-.999 3.648 3.742-.981z"/></svg>
             </a>
           </div>
         </div>
@@ -570,31 +572,31 @@ document.addEventListener("DOMContentLoaded", () => {
       const maxStock = onDemand ? 99 : getItemMaxStock(item.product_id, item.stock_max);
       const atMaxStock = !onDemand && item.cantidad >= maxStock;
       const stockLimitLabel = onDemand
-        ? `<div style="font-size: 0.7rem; color: #38bdf8; margin-top: 2px;">Por encargo</div>`
-        : `<div style="font-size: 0.7rem; color: ${atMaxStock ? '#f59e0b' : '#94a3b8'}; margin-top: 2px;">${atMaxStock ? `Máx. disponible (${maxStock})` : `Stock disp.: ${maxStock}`}</div>`;
+        ? `<div class="cart-stock-note is-ondemand">Por encargo</div>`
+        : `<div class="cart-stock-note ${atMaxStock ? 'is-limit' : ''}">${atMaxStock ? `Máx. disponible (${maxStock})` : `Stock disp.: ${maxStock}`}</div>`;
 
       const offerBadge = item.tiene_oferta 
-        ? `<span style="display: inline-block; font-size: 0.70rem; background: rgba(16, 185, 129, 0.2); color: #10b981; border: 1px solid rgba(16, 185, 129, 0.4); padding: 1px 6px; border-radius: 4px; margin-left: 4px; font-weight: 700;">🔥 Oferta</span>` 
+        ? `<span class="cart-offer-tag">Oferta</span>` 
         : "";
       const priceDisplay = item.tiene_oferta && item.precio_original
-        ? `<span style="text-decoration: line-through; color: #64748b; font-size: 0.75rem; margin-right: 4px;">${formatMoney(item.precio_original)}</span><strong style="color: #10b981;">${formatMoney(item.precio_venta)}</strong>`
+        ? `<span class="price-old">${formatMoney(item.precio_original)}</span><strong class="price-num-offer">${formatMoney(item.precio_venta)}</strong>`
         : `<span>${formatMoney(item.precio_venta)}</span>`;
 
       return `
         <div class="cart-item-row">
-          <img class="cart-item-img" src="${imgSrc}" alt="${item.nombre}" onerror="this.onerror=null; this.src='${NEUTRAL_PLACEHOLDER}'" />
+          <img class="cart-item-img" src="${imgSrc}" alt="${item.nombre}" width="56" height="56" onerror="this.onerror=null; this.src='${NEUTRAL_PLACEHOLDER}'" />
           <div class="cart-item-info">
-            <h5 class="cart-item-title" title="${item.nombre}">${item.nombre}</h5>
-            <div class="cart-item-price">${priceDisplay} ${offerBadge} <span style="font-size: 0.74rem; color: #94a3b8; font-weight: normal;">(x${item.cantidad} = ${formatMoney(subtotal)})</span></div>
+            <h3 class="cart-item-title" title="${item.nombre}">${item.nombre}</h3>
+            <div class="cart-item-price">${priceDisplay} ${offerBadge} <span class="cart-item-sub">(x${item.cantidad} = ${formatMoney(subtotal)})</span></div>
             ${stockLimitLabel}
           </div>
           <div class="cart-item-controls">
             <div class="cart-stepper">
-              <button type="button" class="btn-step-minus" data-id="${item.product_id}">-</button>
+              <button type="button" class="btn-step-minus" data-id="${item.product_id}" aria-label="Reducir cantidad">-</button>
               <span>${item.cantidad}</span>
-              <button type="button" class="btn-step-plus" data-id="${item.product_id}" ${atMaxStock ? 'disabled title="Stock máximo alcanzado" style="opacity:0.35; cursor:not-allowed;"' : ''}>+</button>
+              <button type="button" class="btn-step-plus" data-id="${item.product_id}" aria-label="Aumentar cantidad" ${atMaxStock ? 'disabled title="Stock máximo alcanzado"' : ''}>+</button>
             </div>
-            <button type="button" class="btn-remove-cart-item" data-id="${item.product_id}" title="Quitar">&times;</button>
+            <button type="button" class="btn-remove-cart-item" data-id="${item.product_id}" aria-label="Quitar producto" title="Quitar">&times;</button>
           </div>
         </div>
       `;
@@ -637,8 +639,8 @@ document.addEventListener("DOMContentLoaded", () => {
       if (DOM.codSection) DOM.codSection.style.display = "block";
       if (DOM.qrSection) DOM.qrSection.style.display = "none";
       DOM.btnSubmitOrder.innerHTML = `
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
-        <span>Confirmar Pedido Contraentrega</span>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
+        <span>Confirmar pedido contra entrega</span>
       `;
     } else if (method === "Yape" || method === "Plin") {
       if (DOM.codSection) DOM.codSection.style.display = "none";
@@ -659,15 +661,15 @@ document.addEventListener("DOMContentLoaded", () => {
       `;
 
       DOM.btnSubmitOrder.innerHTML = `
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
-        <span>Confirmar Pago y Registrar Pedido</span>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
+        <span>Confirmar pago y registrar pedido</span>
       `;
     } else {
       if (DOM.codSection) DOM.codSection.style.display = "none";
       DOM.qrSection.style.display = "none";
       DOM.btnSubmitOrder.innerHTML = `
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946.003-6.556 5.338-11.891 11.893-11.891 3.181.001 6.167 1.24 8.413 3.488 2.245 2.248 3.481 5.236 3.48 8.414-.003 6.557-5.338 11.892-11.893 11.892-1.99-.001-3.951-.5-5.688-1.448l-6.305 1.654zm6.597-3.807c1.676.995 3.276 1.591 5.392 1.592 5.448 0 9.886-4.434 9.889-9.885.002-5.462-4.415-9.89-9.881-9.892-5.452 0-9.887 4.434-9.889 9.884-.001 2.225.651 3.891 1.746 5.634l-.999 3.648 3.742-.981zm11.387-5.464c-.074-.124-.272-.198-.57-.347-.297-.149-1.758-.868-2.031-.967-.272-.099-.47-.149-.669.149-.198.297-.768.967-.941 1.165-.173.198-.347.223-.644.074-.297-.149-1.255-.462-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.297-.347.446-.521.151-.172.2-.296.3-.495.099-.198.05-.372-.025-.521-.075-.148-.669-1.611-.916-2.206-.242-.579-.487-.501-.669-.51l-.57-.01c-.198 0-.52.074-.792.372s-1.04 1.016-1.04 2.479 1.065 2.876 1.213 3.074c.149.198 2.095 3.2 5.076 4.487.709.306 1.263.489 1.694.626.712.226 1.36.194 1.872.118.571-.085 1.758-.719 2.006-1.413.248-.695.248-1.29.173-1.414z"/></svg>
-        <span>Confirmar Pedido y Abrir WhatsApp</span>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946.003-6.556 5.338-11.891 11.893-11.891 3.181.001 6.167 1.24 8.413 3.488 2.245 2.248 3.481 5.236 3.48 8.414-.003 6.557-5.338 11.892-11.893 11.892-1.99-.001-3.951-.5-5.688-1.448l-6.305 1.654zm6.597-3.807c1.676.995 3.276 1.591 5.392 1.592 5.448 0 9.886-4.434 9.889-9.885.002-5.462-4.415-9.89-9.881-9.892-5.452 0-9.887 4.434-9.889 9.884-.001 2.225.651 3.891 1.746 5.634l-.999 3.648 3.742-.981zm11.387-5.464c-.074-.124-.272-.198-.57-.347-.297-.149-1.758-.868-2.031-.967-.272-.099-.47-.149-.669.149-.198.297-.768.967-.941 1.165-.173.198-.347.223-.644.074-.297-.149-1.255-.462-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.297-.347.446-.521.151-.172.2-.296.3-.495.099-.198.05-.372-.025-.521-.075-.148-.669-1.611-.916-2.206-.242-.579-.487-.501-.669-.51l-.57-.01c-.198 0-.52.074-.792.372s-1.04 1.016-1.04 2.479 1.065 2.876 1.213 3.074c.149.198 2.095 3.2 5.076 4.487.709.306 1.263.489 1.694.626.712.226 1.36.194 1.872.118.571-.085 1.758-.719 2.006-1.413.248-.695.248-1.29.173-1.414z"/></svg>
+        <span>Confirmar pedido y abrir WhatsApp</span>
       `;
     }
   }
@@ -687,12 +689,12 @@ document.addEventListener("DOMContentLoaded", () => {
       if (!res.ok) throw new Error("Error al subir archivo");
       const data = await res.json();
       state.uploadedProofUrl = data.url;
-      DOM.proofUploadStatus.innerHTML = `✓ Constancia adjunta con éxito (${file.name})`;
-      DOM.proofUploadStatus.style.color = "#10b981";
+      DOM.proofUploadStatus.textContent = `Constancia adjunta con éxito (${file.name})`;
+      DOM.proofUploadStatus.className = "proof-status is-ok";
     } catch (err) {
       console.error(err);
       DOM.proofUploadStatus.textContent = "Error al subir comprobante. Puedes enviarlo directamente por WhatsApp.";
-      DOM.proofUploadStatus.style.color = "#f87171";
+      DOM.proofUploadStatus.className = "proof-status is-err";
     }
   }
 
