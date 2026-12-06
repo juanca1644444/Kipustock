@@ -130,59 +130,69 @@ from backend.campaign_generator import run_full_campaign_generation, create_camp
 from backend.pdf_generator import generate_quote_pdf
 from backend.tunnel_manager import tunnel_manager
 
-# Crear tablas en SQLite automáticamente y asegurar columnas nuevas
-Base.metadata.create_all(bind=engine)
+# Crear tablas si faltan y asegurar columnas nuevas con una sola inspección rápida
+from sqlalchemy import inspect as sa_inspect, text as sa_text
 
-def run_db_migrations():
-    """Migración transparente para añadir columnas si no existen, compatible con SQLite y PostgreSQL."""
-    from sqlalchemy import text
-    for col, col_type in [
-        ("url_compra", "VARCHAR(500)"),
-        ("proveedor", "VARCHAR(100) DEFAULT 'Inventario Propio'"),
-        ("tiempo_entrega", "VARCHAR(100) DEFAULT 'Inmediata'"),
-        ("precio_oferta", "FLOAT"),
-        ("categoria", "VARCHAR(100) DEFAULT 'General'"),
-        ("subcategoria", "VARCHAR(100)"),
-        ("ubicacion", "VARCHAR(150)"),
-        ("moneda_origen", "VARCHAR(10) DEFAULT 'PEN'"),
-        ("galeria_fotos_json", "TEXT"),
-        ("atributos_json", "TEXT"),
-        ("estado_moderacion", "VARCHAR(30) DEFAULT 'Aprobado'"),
-        ("vendedor_nombre", "VARCHAR(150)"),
-        ("vendedor_telefono", "VARCHAR(50)"),
-        ("es_publicacion_externa", "INTEGER DEFAULT 0"),
-    ]:
-        try:
-            with engine.begin() as conn:
-                conn.execute(text(f"ALTER TABLE productos_propios ADD COLUMN {col} {col_type}"))
-        except Exception:
-            pass
-    for col, col_type in [
-        ("url_compra", "VARCHAR(500)"),
-        ("tiempo_entrega", "VARCHAR(100) DEFAULT '24 a 48 hrs'"),
-        ("precio_oferta", "FLOAT"),
-    ]:
-        try:
-            with engine.begin() as conn:
-                conn.execute(text(f"ALTER TABLE items_lote ADD COLUMN {col} {col_type}"))
-        except Exception:
-            pass
-    for col, col_type in [
-        ("admin_password_hash", "VARCHAR(255)"),
-        ("facebook_page_name", "VARCHAR(120) DEFAULT 'KIPUSTOCK'"),
-        ("facebook_page_url", "VARCHAR(500) DEFAULT 'https://www.facebook.com/profile.php?id=61596778756883'"),
-        ("facebook_messenger_url", "VARCHAR(500) DEFAULT 'https://m.me/61596778756883'"),
-        ("facebook_page_id", "VARCHAR(100) DEFAULT '61596778756883'"),
-        ("facebook_page_access_token", "TEXT"),
-        ("facebook_auto_publish", "INTEGER DEFAULT 0"),
-    ]:
-        try:
-            with engine.begin() as conn:
-                conn.execute(text(f"ALTER TABLE configuracion_tienda ADD COLUMN {col} {col_type}"))
-        except Exception:
-            pass
+def ensure_schema_and_migrations():
+    """Crea tablas faltantes y añade columnas nuevas solo si no existen (evita roundtrips innecesarios en la nube)."""
+    inspector = sa_inspect(engine)
+    existing_tables = set(inspector.get_table_names())
+    expected_tables = set(Base.metadata.tables.keys())
+    if not expected_tables.issubset(existing_tables):
+        Base.metadata.create_all(bind=engine)
+        inspector = sa_inspect(engine)
 
-run_db_migrations()
+    migrations = {
+        "productos_propios": [
+            ("url_compra", "VARCHAR(500)"),
+            ("proveedor", "VARCHAR(100) DEFAULT 'Inventario Propio'"),
+            ("tiempo_entrega", "VARCHAR(100) DEFAULT 'Inmediata'"),
+            ("precio_oferta", "FLOAT"),
+            ("categoria", "VARCHAR(100) DEFAULT 'General'"),
+            ("subcategoria", "VARCHAR(100)"),
+            ("ubicacion", "VARCHAR(150)"),
+            ("moneda_origen", "VARCHAR(10) DEFAULT 'PEN'"),
+            ("galeria_fotos_json", "TEXT"),
+            ("atributos_json", "TEXT"),
+            ("estado_moderacion", "VARCHAR(30) DEFAULT 'Aprobado'"),
+            ("vendedor_nombre", "VARCHAR(150)"),
+            ("vendedor_telefono", "VARCHAR(50)"),
+            ("es_publicacion_externa", "INTEGER DEFAULT 0"),
+        ],
+        "items_lote": [
+            ("url_compra", "VARCHAR(500)"),
+            ("tiempo_entrega", "VARCHAR(100) DEFAULT '24 a 48 hrs'"),
+            ("precio_oferta", "FLOAT"),
+        ],
+        "configuracion_tienda": [
+            ("admin_password_hash", "VARCHAR(255)"),
+            ("facebook_page_name", "VARCHAR(120) DEFAULT 'KIPUSTOCK'"),
+            ("facebook_page_url", "VARCHAR(500) DEFAULT 'https://www.facebook.com/profile.php?id=61596778756883'"),
+            ("facebook_messenger_url", "VARCHAR(500) DEFAULT 'https://m.me/61596778756883'"),
+            ("facebook_page_id", "VARCHAR(100) DEFAULT '61596778756883'"),
+            ("facebook_page_access_token", "TEXT"),
+            ("facebook_auto_publish", "INTEGER DEFAULT 0"),
+        ],
+    }
+
+    for table_name, columns in migrations.items():
+        try:
+            existing_cols = {c["name"] for c in inspector.get_columns(table_name)}
+        except Exception:
+            existing_cols = set()
+
+        missing = [(col, col_type) for col, col_type in columns if col not in existing_cols]
+        if not missing:
+            continue
+
+        for col, col_type in missing:
+            try:
+                with engine.begin() as conn:
+                    conn.execute(sa_text(f"ALTER TABLE {table_name} ADD COLUMN {col} {col_type}"))
+            except Exception:
+                pass
+
+ensure_schema_and_migrations()
 
 def seed_demo_inventory(db: Session):
     """Inserta datos de demostración si la tabla está vacía para validar el flujo inmediatamente."""
@@ -441,16 +451,9 @@ def upsert_cliente_from_transaction(
         logger.warning(f"Error upserting cliente: {e}")
         return None
 
-# Ejecutar seed inicial seguro
-try:
-    with SessionLocal() as init_session:
-        seed_demo_inventory(init_session)
-except Exception as e_seed:
-    logger.debug(f"Aviso seed inicial: {e_seed}")
-
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    # Inicialización de inventario demo en SQLite
+    # Inicialización única de inventario y configuración por defecto al arrancar
     db = next(get_db())
     try:
         seed_demo_inventory(db)
