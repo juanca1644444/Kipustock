@@ -821,7 +821,7 @@ def change_admin_password(
 # ENDPOINTS: CONFIGURACIÓN Y ESTADO IA
 # ==========================================
 
-@app.get("/ping")
+@app.api_route("/ping", methods=["GET", "HEAD"])
 def ping():
     """Healthcheck ligero sin consultas a BD para mantener el servicio despierto."""
     return {"status": "ok"}
