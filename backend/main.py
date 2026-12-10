@@ -821,6 +821,12 @@ def change_admin_password(
 # ENDPOINTS: CONFIGURACIÓN Y ESTADO IA
 # ==========================================
 
+@app.get("/ping")
+def ping():
+    """Healthcheck ligero sin consultas a BD para mantener el servicio despierto."""
+    return {"status": "ok"}
+
+
 @app.get("/api/system/db-status")
 def get_db_status_endpoint(request: Request, db: Session = Depends(get_db)):
     """Retorna el estado de conexión de la base de datos (healthcheck seguro; oculta detalles internos sin sesión)."""
